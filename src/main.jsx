@@ -1,6 +1,6 @@
 
 import React, { useState } from "react";
-
+import { createRoot } from "react-dom/client";
 export default function App() {
   const [page, setPage] = useState("home");
   const [spinning, setSpinning] = useState(false);
@@ -633,3 +633,4 @@ export default function App() {
     </div>
   );
 }
+createRoot(document.getElementById("root")).render(<App />);
