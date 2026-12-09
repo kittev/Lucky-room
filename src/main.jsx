@@ -1,258 +1,635 @@
-import React, { useMemo, useState } from 'react';
-import { createRoot } from 'react-dom/client';
-import {
-  Sparkles, Gift, Users, Trophy, Star, Copy, Check, ShieldCheck,
-  Ticket, Zap, CircleDollarSign, Rocket, Bomb, Package, ArrowUpRight,
-  Home, Gamepad2, UserRound, History, ChevronRight, RotateCcw
-} from 'lucide-react';
-import './style.css';
 
-const games = [
-  { id: 'upgrader', name: 'Апгрейдер', subtitle: 'Улучши предмет', icon: '⚡', color: 'violet', desc: 'Попробуй превратить обычный предмет в более редкий.' },
-  { id: 'plinko', name: 'Plinko', subtitle: 'Путь шарика', icon: '🟣', color: 'pink', desc: 'Запусти шарик и посмотри, в какой множитель он попадёт.' },
-  { id: 'cases', name: 'Кейсы', subtitle: 'Открой сюрприз', icon: '🎁', color: 'gold', desc: 'Открывай демо-кейсы и собирай коллекцию предметов.' },
-  { id: 'crash', name: 'Ракета', subtitle: 'Поймай момент', icon: '🚀', color: 'blue', desc: 'Наблюдай за ростом множителя и остановись до взлёта.' },
-  { id: 'mines', name: 'Мины', subtitle: 'Найди кристаллы', icon: '💎', color: 'mint', desc: 'Выбирай безопасные клетки на демо-поле.' },
-  { id: 'slots', name: 'Слоты', subtitle: 'Три символа', icon: '🎰', color: 'rose', desc: 'Крути барабаны и собирай совпадения.' },
-];
+import React, { useState } from "react";
 
-const caseItems = [
-  { name: 'Лунный брелок', icon: '🌙', rarity: 'Обычный', points: 35 },
-  { name: 'Розовая звезда', icon: '🌟', rarity: 'Редкий', points: 65 },
-  { name: 'Кристальный куб', icon: '💎', rarity: 'Эпический', points: 110 },
-  { name: 'Корона удачи', icon: '👑', rarity: 'Легендарный', points: 180 },
-];
-const symbols = ['🍒', '🍋', '⭐', '💎', '7️⃣'];
+export default function App() {
+  const [page, setPage] = useState("home");
+  const [spinning, setSpinning] = useState(false);
+  const [rotation, setRotation] = useState(0);
+  const [coins, setCoins] = useState(1250);
+  const [spins, setSpins] = useState(1);
+  const [bonus, setBonus] = useState(false);
+  const [reward, setReward] = useState(null);
 
-function App() {
-  const [page, setPage] = useState('home');
-  const [game, setGame] = useState('plinko');
-  const [balance, setBalance] = useState(500);
-  const [history, setHistory] = useState([]);
-  const [daily, setDaily] = useState(false);
-  const [notice, setNotice] = useState('Добро пожаловать в Lucky Room!');
-  const [busy, setBusy] = useState(false);
-  const [lastPrize, setLastPrize] = useState(null);
-  const [plinkoResult, setPlinkoResult] = useState(null);
-  const [crashValue, setCrashValue] = useState(1);
-  const [crashRunning, setCrashRunning] = useState(false);
-  const [crashStopped, setCrashStopped] = useState(false);
-  const [mines, setMines] = useState([]);
-  const [mineRevealed, setMineRevealed] = useState([]);
-  const [slotResult, setSlotResult] = useState(['❔', '❔', '❔']);
-  const [upgradeResult, setUpgradeResult] = useState(null);
-  const [caseResult, setCaseResult] = useState(null);
-  const [inventory, setInventory] = useState([]);
-
-  const selectedGame = games.find(g => g.id === game);
-  const addHistory = (label, delta) => {
-    setHistory(prev => [{ label, delta, time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) }, ...prev].slice(0, 12));
-  };
-  const spend = (amount) => {
-    if (balance < amount) {
-      setNotice('Недостаточно Demo Points. Забери ежедневный бонус или попробуй позже.');
-      return false;
-    }
-    setBalance(v => v - amount);
-    return true;
-  };
-  const reward = (amount, label) => {
-    setBalance(v => v + amount);
-    addHistory(label, amount);
-    setNotice(`Получено +${amount} Demo Points`);
-  };
-  const claimDaily = () => {
-    if (daily) return;
-    setDaily(true);
-    reward(150, 'Ежедневный бонус');
-  };
-  const openGame = (id) => {
-    setGame(id);
-    setPage('game');
-    setNotice('');
-    setLastPrize(null);
-    setPlinkoResult(null);
-    setUpgradeResult(null);
-    setCaseResult(null);
-    setMineRevealed([]);
-    setMines([]);
-    setCrashRunning(false);
-    setCrashStopped(false);
-    setCrashValue(1);
-    setSlotResult(['❔', '❔', '❔']);
-  };
-  const playPlinko = () => {
-    if (busy || !spend(20)) return;
-    setBusy(true); setPlinkoResult(null);
-    window.setTimeout(() => {
-      const outcomes = [
-        { label: 'x0', delta: -20 }, { label: 'x0.5', delta: -10 },
-        { label: 'x1', delta: 0 }, { label: 'x1.5', delta: 10 },
-        { label: 'x2', delta: 20 }, { label: 'x3', delta: 40 }
-      ];
-      const result = outcomes[Math.floor(Math.random() * outcomes.length)];
-      if (result.delta > 0) setBalance(v => v + 20 + result.delta);
-      else if (result.delta === 0) setBalance(v => v + 20);
-      setPlinkoResult(result);
-      addHistory(`Plinko ${result.label}`, result.delta);
-      setNotice(result.delta > 0 ? `Удача! Результат ${result.label}` : result.delta === 0 ? 'Возврат ставки в демо-очках' : 'В этот раз шарик не попал в призовую ячейку');
-      setBusy(false);
-    }, 900);
-  };
-  const playUpgrade = () => {
-    if (busy || !spend(30)) return;
-    setBusy(true); setUpgradeResult(null);
-    window.setTimeout(() => {
-      const success = Math.random() < 0.55;
-      const result = success ? 55 : 0;
-      if (result) setBalance(v => v + result);
-      setUpgradeResult(success ? 'УСПЕХ!' : 'НЕ ПОЛУЧИЛОСЬ');
-      addHistory(`Апгрейдер: ${success ? 'успех' : 'неудача'}`, result - 30);
-      setNotice(success ? 'Предмет улучшен: +55 Demo Points' : 'Попытка не удалась. Это только симуляция.');
-      setBusy(false);
-    }, 850);
-  };
-  const openCase = () => {
-    if (busy || !spend(40)) return;
-    setBusy(true); setCaseResult(null);
-    window.setTimeout(() => {
-      const item = caseItems[Math.floor(Math.random() * caseItems.length)];
-      setCaseResult(item);
-      setInventory(prev => [item, ...prev].slice(0, 8));
-      setBalance(v => v + item.points);
-      addHistory(`Кейс: ${item.name}`, item.points - 40);
-      setNotice(`Выпало: ${item.name} · +${item.points} Demo Points`);
-      setBusy(false);
-    }, 850);
-  };
-  const startCrash = () => {
-    if (crashRunning || crashStopped || !spend(25)) return;
-    setCrashRunning(true); setCrashValue(1);
-    let value = 1;
-    const timer = window.setInterval(() => {
-      value += 0.12 + Math.random() * 0.2;
-      setCrashValue(Number(value.toFixed(2)));
-      if (Math.random() < 0.045 || value > 4.5) {
-        window.clearInterval(timer);
-        setCrashRunning(false);
-        setCrashStopped(true);
-        setNotice('Ракета улетела! Демо-попытка завершена.');
-        addHistory('Ракета: не успел забрать', -25);
-      }
-    }, 180);
-  };
-  const cashOutCrash = () => {
-    if (!crashRunning) return;
-    setCrashRunning(false); setCrashStopped(true);
-    const win = Math.max(0, Math.floor(25 * crashValue) - 25);
-    setBalance(v => v + 25 + win);
-    addHistory(`Ракета: x${crashValue.toFixed(2)}`, win);
-    setNotice(`Успешно остановлено на x${crashValue.toFixed(2)} · +${win} Demo Points`);
-  };
-  const setupMines = () => {
-    if (!spend(20)) return;
-    const arr = [];
-    while (arr.length < 4) {
-      const n = Math.floor(Math.random() * 16);
-      if (!arr.includes(n)) arr.push(n);
-    }
-    setMines(arr); setMineRevealed([]); setNotice('Поле готово. Найди кристаллы!');
-  };
-  const revealMine = (n) => {
-    if (!mines.length || mineRevealed.includes(n)) return;
-    const next = [...mineRevealed, n]; setMineRevealed(next);
-    if (mines.includes(n)) {
-      addHistory('Мины: найдено минное поле', -20);
-      setNotice('Бум! Раунд завершён. Можно начать заново.');
-      setMines([]);
-    } else {
-      setNotice(`Безопасная клетка! Открыто: ${next.length}`);
-      if (next.length === 12) {
-        reward(90, 'Мины: найдено 12 кристаллов');
-        setMines([]);
-      }
-    }
-  };
-  const playSlots = () => {
-    if (busy || !spend(15)) return;
-    setBusy(true);
-    const result = Array.from({ length: 3 }, () => symbols[Math.floor(Math.random() * symbols.length)]);
-    setSlotResult(result);
-    window.setTimeout(() => {
-      const win = result.every(x => x === result[0]) ? 100 : result[0] === result[1] || result[1] === result[2] || result[0] === result[2] ? 30 : 0;
-      if (win) setBalance(v => v + 15 + win);
-      addHistory(`Слоты: ${result.join(' ')}`, win - 15);
-      setNotice(win ? `Совпадение! +${win} Demo Points` : 'Попробуй ещё раз!');
-      setBusy(false);
-    }, 650);
-  };
-  const copyLink = async () => {
-    const link = 'https://t.me/LuckyRoomBot?start=demo';
-    try { await navigator.clipboard.writeText(link); setNotice('Демо-ссылка скопирована!'); }
-    catch { setNotice(link); }
-  };
-
-  const nav = [
-    { id: 'home', label: 'Главная', icon: Home },
-    { id: 'games', label: 'Игры', icon: Gamepad2 },
-    { id: 'prizes', label: 'Призы', icon: Gift },
-    { id: 'friends', label: 'Друзья', icon: Users },
-    { id: 'profile', label: 'Профиль', icon: UserRound },
+  const prizes = [
+    { name: "100 монет", icon: "🪙", amount: 100 },
+    { name: "50 монет", icon: "✨", amount: 50 },
+    { name: "250 монет", icon: "💎", amount: 250 },
+    { name: "20 монет", icon: "🌟", amount: 20 },
+    { name: "500 монет", icon: "👑", amount: 500 },
+    { name: "75 монет", icon: "🎁", amount: 75 },
   ];
 
-  const GamePanel = () => (
-    <section className="game-layout">
-      <div className="game-stage">
-        {game === 'plinko' && <div className="plinko-board"><div className="plinko-ball">●</div>{Array.from({length: 7}, (_, r) => <div className="peg-row" key={r}>{Array.from({length: r + 3}, (_, c) => <i key={c} />)}</div>)}<div className="buckets"><span>x0</span><span>x0.5</span><span>x1</span><span>x1.5</span><span>x2</span><span>x3</span></div></div>}
-        {game === 'upgrader' && <div className="upgrade-stage"><div className="item-orb">🎁</div><ArrowUpRight className="upgrade-arrow"/><div className="item-orb premium">💎</div>{upgradeResult && <strong className="result-stamp">{upgradeResult}</strong>}</div>}
-        {game === 'cases' && <div className="case-stage"><div className="case-glow">🎁</div>{caseResult && <div className="case-won"><span>{caseResult.icon}</span><b>{caseResult.name}</b><small>{caseResult.rarity} · +{caseResult.points} Demo Points</small></div>}</div>}
-        {game === 'crash' && <div className={`crash-stage ${crashRunning ? 'is-running' : ''}`}><div className="crash-orbit">✦</div><Rocket size={58}/><b>x{crashValue.toFixed(2)}</b><small>{crashRunning ? 'РАКЕТА В ПОЛЁТЕ' : crashStopped ? 'РАУНД ЗАВЕРШЁН' : 'ГОТОВ К ЗАПУСКУ'}</small></div>}
-        {game === 'mines' && <div className="mine-grid">{Array.from({length: 16}, (_, n) => <button key={n} className={mineRevealed.includes(n) ? (mines.includes(n) ? 'mine-hit' : 'mine-safe') : ''} onClick={() => revealMine(n)}>{mineRevealed.includes(n) ? (mines.includes(n) ? '💣' : '💎') : '✦'}</button>)}</div>}
-        {game === 'slots' && <div className="slots-stage">{slotResult.map((s, i) => <div key={i}>{s}</div>)}</div>}
-      </div>
-      <div className="game-controls">
-        <span className="eyebrow">DEMO GAME · NO REAL VALUE</span>
-        <h2>{selectedGame?.name}</h2>
-        <p>{selectedGame?.desc}</p>
-        {game === 'plinko' && <><div className="cost-line"><span>Стоимость попытки</span><b>20 DP</b></div><button className="primary" disabled={busy} onClick={playPlinko}>{busy ? 'ШАРИК ПАДАЕТ…' : 'ЗАПУСТИТЬ ШАРИК'}</button>{plinkoResult && <div className="result-card">Результат: <b>{plinkoResult.label}</b></div>}</>}
-        {game === 'upgrader' && <><div className="cost-line"><span>Стоимость попытки</span><b>30 DP</b></div><div className="chance-note">Шанс успеха в демо: 55%</div><button className="primary" disabled={busy} onClick={playUpgrade}>{busy ? 'УЛУЧШАЕМ…' : 'ПОПРОБОВАТЬ УЛУЧШИТЬ'}</button></>}
-        {game === 'cases' && <><div className="cost-line"><span>Стоимость кейса</span><b>40 DP</b></div><button className="primary" disabled={busy} onClick={openCase}>{busy ? 'ОТКРЫВАЕМ…' : 'ОТКРЫТЬ КЕЙС'}</button></>}
-        {game === 'crash' && <><div className="cost-line"><span>Демо-вход</span><b>25 DP</b></div>{!crashRunning && !crashStopped && <button className="primary" onClick={startCrash}>ЗАПУСТИТЬ РАКЕТУ</button>}{crashRunning && <button className="primary" onClick={cashOutCrash}>ЗАБРАТЬ x{crashValue.toFixed(2)}</button>}{crashStopped && <button className="secondary" onClick={() => {setCrashStopped(false);setCrashValue(1);setNotice('Новый раунд готов.')}}><RotateCcw size={16}/> НОВЫЙ РАУНД</button>}</>}
-        {game === 'mines' && <><div className="cost-line"><span>Стоимость поля</span><b>20 DP</b></div><button className="primary" onClick={setupMines}>НОВОЕ ПОЛЕ</button><div className="chance-note">На поле 4 мины и 12 безопасных клеток.</div></>}
-        {game === 'slots' && <><div className="cost-line"><span>Стоимость вращения</span><b>15 DP</b></div><button className="primary" disabled={busy} onClick={playSlots}>{busy ? 'КРУТИМ…' : 'КРУТИТЬ БАРАБАНЫ'}</button><div className="chance-note">Пара одинаковых символов — 30 DP, три одинаковых — 100 DP.</div></>}
-        {notice && <div className="notice">{notice}</div>}
-        <div className="demo-disclaimer"><ShieldCheck size={15}/> Только бесплатная по смыслу симуляция на Demo Points. Очки не продаются, не выводятся и не обмениваются на реальные призы.</div>
-      </div>
-    </section>
+  function spinWheel() {
+    if (spinning || spins <= 0) return;
+
+    setSpinning(true);
+    setReward(null);
+    setSpins(s => s - 1);
+
+    const index = Math.floor(Math.random() * prizes.length);
+    const extra = 360 * 5 + (360 - index * 60);
+
+    setRotation(r => r + extra);
+
+    setTimeout(() => {
+      setCoins(c => c + prizes[index].amount);
+      setReward(prizes[index]);
+      setSpinning(false);
+    }, 5200);
+  }
+
+  function getBonus() {
+    if (bonus) return;
+    setBonus(true);
+    setCoins(c => c + 100);
+  }
+
+  const nav = [
+    ["home", "⌂", "Главная"],
+    ["games", "✧", "Игры"],
+    ["gifts", "🎁", "Подарки"],
+    ["profile", "◉", "Профиль"],
+  ];
+
+  return (
+    <div className="app">
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap');
+
+        * { box-sizing: border-box; }
+
+        body {
+          margin: 0;
+          background: #171326;
+          font-family: 'Nunito', sans-serif;
+        }
+
+        button { font-family: inherit; cursor: pointer; }
+
+        .app {
+          min-height: 100vh;
+          max-width: 520px;
+          margin: auto;
+          color: #fff;
+          background:
+            radial-gradient(ellipse at 50% 10%, #49366d 0%, transparent 50%),
+            linear-gradient(160deg,#241b3c,#171326 65%);
+          padding: 24px 20px 105px;
+          overflow: hidden;
+          position: relative;
+        }
+
+        .top {
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          margin-bottom:28px;
+        }
+
+        .logo {
+          font-size:25px;
+          font-weight:900;
+          letter-spacing:-1px;
+        }
+
+        .logo span { color:#d6a9ff; }
+
+        .balance {
+          display:flex;
+          align-items:center;
+          gap:7px;
+          padding:9px 14px;
+          background:#ffffff12;
+          border:1px solid #ffffff20;
+          border-radius:30px;
+          font-weight:900;
+          box-shadow:0 5px 20px #0002;
+        }
+
+        .balance small { color:#d8b7ff; font-size:15px; }
+
+        .welcome {
+          text-align:center;
+          margin:22px 0 24px;
+        }
+
+        .welcome .eyebrow {
+          color:#c5a8ed;
+          font-size:12px;
+          font-weight:900;
+          letter-spacing:3px;
+          text-transform:uppercase;
+        }
+
+        .welcome h1 {
+          font-size:30px;
+          margin:8px 0 5px;
+          font-weight:900;
+          letter-spacing:-1px;
+        }
+
+        .welcome p {
+          color:#b8adc9;
+          font-size:14px;
+          margin:0;
+        }
+
+        .wheel-card {
+          background:linear-gradient(145deg,#3b2c58,#29203f);
+          border:1px solid #ffffff20;
+          border-radius:28px;
+          padding:22px 15px 24px;
+          text-align:center;
+          box-shadow:0 18px 50px #08051070;
+          position:relative;
+        }
+
+        .wheel-heading {
+          font-size:18px;
+          font-weight:900;
+          margin-bottom:4px;
+        }
+
+        .wheel-sub {
+          color:#c2b3d8;
+          font-size:12px;
+          margin-bottom:20px;
+        }
+
+        .wheel-wrap {
+          width:min(78vw,290px);
+          height:min(78vw,290px);
+          margin:0 auto 20px;
+          position:relative;
+          display:grid;
+          place-items:center;
+        }
+
+        .pointer {
+          position:absolute;
+          top:-7px;
+          z-index:5;
+          width:0;
+          height:0;
+          border-left:14px solid transparent;
+          border-right:14px solid transparent;
+          border-top:30px solid #ffe6a2;
+          filter:drop-shadow(0 3px 5px #0007);
+        }
+
+        .wheel {
+          width:100%;
+          height:100%;
+          border-radius:50%;
+          border:8px solid #f4d5a0;
+          background:conic-gradient(
+            #9d74cf 0deg 60deg,
+            #f0b6d1 60deg 120deg,
+            #7557aa 120deg 180deg,
+            #f6d19b 180deg 240deg,
+            #9873cb 240deg 300deg,
+            #e6a9c9 300deg 360deg
+          );
+          box-shadow:
+            0 0 0 5px #70558e,
+            0 12px 25px #09061290,
+            inset 0 0 20px #ffffff55;
+          position:relative;
+          transition:transform 5.2s cubic-bezier(.12,.72,.12,1);
+        }
+
+        .wheel::after {
+          content:'';
+          position:absolute;
+          inset:10px;
+          border-radius:50%;
+          border:2px dashed #fff9;
+        }
+
+        .wheel-label {
+          position:absolute;
+          left:50%;
+          top:50%;
+          width:75px;
+          margin-left:-37.5px;
+          margin-top:-13px;
+          text-align:center;
+          font-size:12px;
+          font-weight:900;
+          color:#fff;
+          text-shadow:0 2px 4px #34204c;
+        }
+
+        .wheel-label:nth-child(1) { transform:translateY(-91px); }
+        .wheel-label:nth-child(2) { transform:rotate(60deg) translateY(-91px) rotate(-60deg); }
+        .wheel-label:nth-child(3) { transform:rotate(120deg) translateY(-91px) rotate(-120deg); }
+        .wheel-label:nth-child(4) { transform:rotate(180deg) translateY(-91px) rotate(-180deg); }
+        .wheel-label:nth-child(5) { transform:rotate(240deg) translateY(-91px) rotate(-240deg); }
+        .wheel-label:nth-child(6) { transform:rotate(300deg) translateY(-91px) rotate(-300deg); }
+
+        .wheel-center {
+          position:absolute;
+          width:66px;
+          height:66px;
+          background:linear-gradient(145deg,#fff0c9,#dba8ff);
+          border:5px solid #fff;
+          border-radius:50%;
+          z-index:3;
+          display:grid;
+          place-items:center;
+          font-size:27px;
+          box-shadow:0 5px 18px #2a174b88;
+        }
+
+        .spin-button {
+          width:100%;
+          border:0;
+          padding:16px;
+          border-radius:18px;
+          color:#352345;
+          font-size:17px;
+          font-weight:900;
+          background:linear-gradient(100deg,#e9c3ff,#f8d4ad);
+          box-shadow:0 6px 0 #a77dc3,0 12px 25px #09061255;
+          transition:transform .15s,filter .15s;
+        }
+
+        .spin-button:active {
+          transform:translateY(4px);
+          box-shadow:0 2px 0 #a77dc3;
+        }
+
+        .spin-button:disabled {
+          opacity:.55;
+          cursor:not-allowed;
+        }
+
+        .spin-info {
+          margin-top:13px;
+          color:#c8b9db;
+          font-size:12px;
+        }
+
+        .reward {
+          margin-top:15px;
+          padding:13px;
+          border-radius:16px;
+          background:#ffffff13;
+          animation:appear .5s ease;
+          color:#ffe1a8;
+          font-weight:900;
+        }
+
+        .section-title {
+          font-size:19px;
+          font-weight:900;
+          margin:28px 0 14px;
+        }
+
+        .bonus-card {
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          padding:17px;
+          border-radius:21px;
+          background:linear-gradient(120deg,#57416f,#392b53);
+          border:1px solid #ffffff20;
+          box-shadow:0 10px 25px #0002;
+        }
+
+        .bonus-left {
+          display:flex;
+          align-items:center;
+          gap:12px;
+        }
+
+        .bonus-icon {
+          width:49px;
+          height:49px;
+          border-radius:15px;
+          display:grid;
+          place-items:center;
+          background:#ffffff19;
+          font-size:25px;
+        }
+
+        .bonus-card strong { display:block; font-size:14px; }
+        .bonus-card small { color:#c8b9dc; font-size:12px; }
+
+        .claim {
+          border:0;
+          border-radius:13px;
+          padding:11px 14px;
+          background:#e9c3ff;
+          color:#352345;
+          font-weight:900;
+        }
+
+        .claim:disabled { opacity:.5; }
+
+        .mode-grid {
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:12px;
+        }
+
+        .mode {
+          min-height:115px;
+          text-align:left;
+          padding:16px;
+          border:1px solid #ffffff18;
+          border-radius:20px;
+          color:#fff;
+          background:linear-gradient(145deg,#49365f,#302442);
+          transition:transform .2s,background .2s;
+        }
+
+        .mode:active { transform:scale(.96); }
+        .mode .emoji { font-size:29px; display:block; margin-bottom:10px; }
+        .mode strong { font-size:14px; }
+        .mode small { display:block; color:#c8b9dc; margin-top:4px; }
+
+        .bottom-nav {
+          position:fixed;
+          z-index:10;
+          bottom:0;
+          left:50%;
+          transform:translateX(-50%);
+          width:100%;
+          max-width:520px;
+          display:flex;
+          justify-content:space-around;
+          padding:13px 8px calc(13px + env(safe-area-inset-bottom));
+          background:#211a32ed;
+          border-top:1px solid #ffffff18;
+          backdrop-filter:blur(18px);
+        }
+
+        .nav-item {
+          background:none;
+          border:0;
+          color:#9387a9;
+          display:flex;
+          flex-direction:column;
+          align-items:center;
+          gap:4px;
+          font-size:11px;
+          font-weight:800;
+          min-width:65px;
+        }
+
+        .nav-item span { font-size:22px; }
+        .nav-item.active { color:#e2bcff; }
+
+        .subpage {
+          animation:appear .35s ease;
+        }
+
+        .back {
+          background:#ffffff13;
+          color:white;
+          border:1px solid #ffffff20;
+          border-radius:13px;
+          padding:10px 16px;
+          margin-bottom:20px;
+          font-weight:800;
+        }
+
+        .gift-grid {
+          display:grid;
+          grid-template-columns:1fr 1fr;
+          gap:13px;
+        }
+
+        .gift {
+          text-align:center;
+          background:#ffffff10;
+          border:1px solid #ffffff18;
+          border-radius:20px;
+          padding:20px 10px;
+        }
+
+        .gift .emoji { font-size:43px; }
+        .gift strong { display:block; margin:9px 0 4px; }
+        .gift small { color:#c6b6da; }
+
+        .profile-card {
+          background:linear-gradient(145deg,#59436f,#302442);
+          border-radius:24px;
+          padding:25px;
+          text-align:center;
+        }
+
+        .avatar { font-size:60px; margin-bottom:10px; }
+
+        @keyframes appear {
+          from { opacity:0; transform:translateY(12px); }
+          to { opacity:1; transform:translateY(0); }
+        }
+
+        @keyframes float {
+          0%,100% { transform:translateY(0); }
+          50% { transform:translateY(-5px); }
+        }
+
+        .bonus-icon { animation:float 3s ease-in-out infinite; }
+
+        @media(max-width:360px) {
+          .app { padding-left:14px; padding-right:14px; }
+          .welcome h1 { font-size:26px; }
+          .wheel-wrap { width:75vw; height:75vw; }
+        }
+      `}</style>
+
+      <header className="top">
+        <div className="logo">LUCKY<span>ROOM</span> ✦</div>
+        <div className="balance">
+          <small>✦</small> {coins.toLocaleString("ru-RU")}
+        </div>
+      </header>
+
+      {page === "home" && (
+        <main className="subpage">
+          <div className="welcome">
+            <div className="eyebrow">YOUR LUCKY PLACE</div>
+            <h1>Поймай свою удачу ✨</h1>
+            <p>Маленький шанс на большой сюрприз</p>
+          </div>
+
+          <section className="wheel-card">
+            <div className="wheel-heading">Колесо удачи</div>
+            <div className="wheel-sub">Крути и забирай свои призы</div>
+
+            <div className="wheel-wrap">
+              <div className="pointer"></div>
+              <div
+                className="wheel"
+                style={{ transform: `rotate(${rotation}deg)` }}
+              >
+                {prizes.map((p, i) => (
+                  <div className="wheel-label" key={i}>
+                    {p.icon}<br />{p.amount}
+                  </div>
+                ))}
+              </div>
+              <div className="wheel-center">✦</div>
+            </div>
+
+            <button
+              className="spin-button"
+              onClick={spinWheel}
+              disabled={spinning || spins <= 0}
+            >
+              {spinning ? "✨ КРУТИМСЯ..." : "КРУТИТЬ КОЛЕСО"}
+            </button>
+
+            <div className="spin-info">
+              Бесплатных вращений сегодня: {spins}
+            </div>
+
+            {reward && (
+              <div className="reward">
+                🎉 Поздравляем! Ты выиграл {reward.name}!
+              </div>
+            )}
+          </section>
+
+          <div className="section-title">Твой ежедневный бонус</div>
+
+          <div className="bonus-card">
+            <div className="bonus-left">
+              <div className="bonus-icon">🎁</div>
+              <div>
+                <strong>Подарок дня</strong>
+                <small>+100 монет каждый день</small>
+              </div>
+            </div>
+            <button
+              className="claim"
+              onClick={getBonus}
+              disabled={bonus}
+            >
+              {bonus ? "Получено ✓" : "Забрать"}
+            </button>
+          </div>
+
+          <div className="section-title">Исследуй Lucky Room</div>
+
+          <div className="mode-grid">
+            <button className="mode" onClick={() => setPage("games")}>
+              <span className="emoji">🎡</span>
+              <strong>Игры</strong>
+              <small>Твои любимые режимы</small>
+            </button>
+            <button className="mode" onClick={() => setPage("gifts")}>
+              <span className="emoji">🎀</span>
+              <strong>Подарки</strong>
+              <small>Коллекция сюрпризов</small>
+            </button>
+          </div>
+        </main>
+      )}
+
+      {page === "games" && (
+        <main className="subpage">
+          <button className="back" onClick={() => setPage("home")}>← Назад</button>
+          <h1>Игровая комната ✨</h1>
+          <p style={{color:"#c2b3d8"}}>Выбирай своё приключение</p>
+          <div className="mode-grid">
+            <button className="mode" onClick={() => setPage("home")}>
+              <span className="emoji">🎡</span>
+              <strong>Колесо удачи</strong>
+              <small>Испытай свою удачу</small>
+            </button>
+            <button className="mode" onClick={() => setPage("gifts")}>
+              <span className="emoji">🎁</span>
+              <strong>Подарочная</strong>
+              <small>Смотри коллекцию</small>
+            </button>
+            <button className="mode" onClick={() => setPage("bonus")}>
+              <span className="emoji">🌟</span>
+              <strong>Бонусы</strong>
+              <small>Забирай награды</small>
+            </button>
+            <button className="mode" onClick={() => setPage("profile")}>
+              <span className="emoji">👑</span>
+              <strong>Мой профиль</strong>
+              <small>Твоя статистика</small>
+            </button>
+          </div>
+        </main>
+      )}
+
+      {page === "gifts" && (
+        <main className="subpage">
+          <button className="back" onClick={() => setPage("home")}>← Назад</button>
+          <h1>Подарки 🎁</h1>
+          <p style={{color:"#c2b3d8"}}>Твоя будущая коллекция</p>
+          <div className="gift-grid">
+            {[
+              ["🌹","Роза","Особенный подарок"],
+              ["💝","Сердце","Тёплые эмоции"],
+              ["🧸","Мишка","Милый сюрприз"],
+              ["💎","Алмаз","Редкая награда"],
+              ["⭐","Звезда","Особенная ценность"],
+              ["🎀","Сюрприз","Неизвестная награда"]
+            ].map((g,i) => (
+              <div className="gift" key={i}>
+                <div className="emoji">{g[0]}</div>
+                <strong>{g[1]}</strong>
+                <small>{g[2]}</small>
+              </div>
+            ))}
+          </div>
+        </main>
+      )}
+
+      {page === "bonus" && (
+        <main className="subpage">
+          <button className="back" onClick={() => setPage("games")}>← Назад</button>
+          <h1>Бонусы 🌟</h1>
+          <div className="bonus-card" style={{marginTop:25}}>
+            <div className="bonus-left">
+              <div className="bonus-icon">🎁</div>
+              <div>
+                <strong>Ежедневная награда</strong>
+                <small>100 монет</small>
+              </div>
+            </div>
+            <button className="claim" onClick={getBonus} disabled={bonus}>
+              {bonus ? "Получено ✓" : "Забрать"}
+            </button>
+          </div>
+        </main>
+      )}
+
+      {page === "profile" && (
+        <main className="subpage">
+          <button className="back" onClick={() => setPage("home")}>← Назад</button>
+          <div className="profile-card">
+            <div className="avatar">👑</div>
+            <h2>Игрок Lucky Room</h2>
+            <p style={{color:"#cbb9df"}}>Добро пожаловать в свою комнату!</p>
+            <div style={{fontSize:23,fontWeight:900,marginTop:20}}>
+              ✦ {coins.toLocaleString("ru-RU")}
+            </div>
+            <small style={{color:"#cbb9df"}}>Твой баланс</small>
+          </div>
+        </main>
+      )}
+
+      <nav className="bottom-nav">
+        {nav.map(([id,icon,label]) => (
+          <button
+            key={id}
+            className={`nav-item ${page === id ? "active" : ""}`}
+            onClick={() => setPage(id)}
+          >
+            <span>{icon}</span>
+            {label}
+          </button>
+        ))}
+      </nav>
+    </div>
   );
-
-  return <div className="app-shell">
-    <header className="topbar">
-      <button className="brand" onClick={() => setPage('home')}><span className="brand-mark"><Sparkles size={20}/></span><span><b>LUCKY ROOM</b><small>YOUR DAILY DROP</small></span></button>
-      <div className="balance-pill"><span>✦</span><div><small>DEMO BALANCE</small><b>{balance.toLocaleString('ru-RU')} <em>DP</em></b></div></div>
-    </header>
-    <nav className="main-nav">{nav.map(item => { const Icon = item.icon; return <button key={item.id} className={page === item.id || (page === 'game' && item.id === 'games') ? 'active' : ''} onClick={() => setPage(item.id)}><Icon size={17}/><span>{item.label}</span></button>; })}</nav>
-
-    {page === 'home' && <>
-      <section className="welcome-card"><div className="welcome-copy"><span className="eyebrow">✦ WELCOME TO YOUR ROOM</span><h1>Твоя удача.<br/><em>Твои правила.</em></h1><p>Играй в демо-режимах, открывай кейсы и собирай свою коллекцию.</p><button className="primary compact" onClick={() => setPage('games')}>ВЫБРАТЬ ИГРУ <ChevronRight size={16}/></button></div><div className="welcome-art"><div className="spark s1">✦</div><div className="gift-box">🎁</div><div className="spark s2">✧</div><div className="art-orbit"/></div></section>
-      <section className="daily-card"><div className="daily-icon">☀️</div><div className="daily-text"><b>Ежедневный бонус</b><small>{daily ? 'Бонус уже получен. Возвращайся завтра!' : 'Забери 150 Demo Points для новых попыток.'}</small></div><button className="secondary compact" disabled={daily} onClick={claimDaily}>{daily ? 'ПОЛУЧЕНО' : 'ЗАБРАТЬ +150'}</button></section>
-      <div className="section-heading"><div><span className="eyebrow">CHOOSE YOUR MODE</span><h2>Популярные игры</h2></div><button className="text-button" onClick={() => setPage('games')}>Все игры <ChevronRight size={15}/></button></div>
-      <div className="game-grid">{games.slice(0, 4).map(g => <button className={`game-tile ${g.color}`} key={g.id} onClick={() => openGame(g.id)}><span className="tile-icon">{g.icon}</span><b>{g.name}</b><small>{g.subtitle}</small><ChevronRight className="tile-arrow" size={16}/></button>)}</div>
-      <section className="bottom-panels"><div className="info-panel"><span className="eyebrow">YOUR COLLECTION</span><h3>Собирай редкие находки</h3><p>Все выпавшие предметы появятся в твоём инвентаре.</p><button className="text-button" onClick={() => setPage('prizes')}>Открыть витрину <ChevronRight size={15}/></button></div><div className="info-panel bonus-panel"><span className="eyebrow">LUCKY ROOM</span><div className="bonus-art">💜</div><b>Комната удачи</b><small>Новые режимы уже внутри</small></div></section>
-    </>}
-
-    {page === 'games' && <section className="page-section"><span className="eyebrow">PICK YOUR CHALLENGE</span><h1>Игровой зал</h1><p className="page-lead">Шесть режимов Lucky Room. Выбирай, во что сыграть.</p><div className="game-grid all-games">{games.map(g => <button className={`game-tile ${g.color}`} key={g.id} onClick={() => openGame(g.id)}><span className="tile-icon">{g.icon}</span><b>{g.name}</b><small>{g.desc}</small><span className="play-label">ИГРАТЬ <ChevronRight size={14}/></span></button>)}</div></section>}
-
-    {page === 'game' && <section className="page-section"><button className="back-button" onClick={() => setPage('games')}>← Все игры</button><div className="game-page-title"><span className="eyebrow">LUCKY ROOM ARCADE</span><h1>{selectedGame?.name}</h1></div><GamePanel/></section>}
-
-    {page === 'prizes' && <section className="page-section"><span className="eyebrow">COLLECT YOUR FAVORITES</span><h1>Витрина призов</h1><p className="page-lead">Демо-предметы для коллекции. Они не имеют реальной стоимости.</p><div className="prize-grid">{caseItems.map(item => <article className="prize-card" key={item.name}><span>{item.rarity}</span><div>{item.icon}</div><b>{item.name}</b><small>Демо-награда · {item.points} DP</small></article>)}</div><div className="inventory-panel"><div className="section-heading"><h2>Мой инвентарь</h2><span>{inventory.length} предметов</span></div>{inventory.length ? <div className="inventory-grid">{inventory.map((item, i) => <div key={`${item.name}-${i}`}><span>{item.icon}</span><b>{item.name}</b></div>)}</div> : <p className="empty-state">Пока пусто. Открой кейс, чтобы получить первый предмет.</p>}</div></section>}
-
-    {page === 'friends' && <section className="page-section centered-page"><span className="eyebrow">GROW THE ROOM</span><h1>Приглашай друзей</h1><p className="page-lead">В будущем здесь появится настоящая реферальная система. Пока это демонстрационный экран.</p><div className="invite-card"><div className="invite-emblem"><Users size={28}/></div><h2>Вместе веселее</h2><p>Поделись демо-ссылкой Lucky Room.</p><div className="copy-row"><span>t.me/LuckyRoomBot?start=demo</span><button onClick={copyLink}><Copy size={16}/></button></div><div className="notice">{notice || 'Реферальные начисления пока отключены.'}</div></div></section>}
-
-    {page === 'profile' && <section className="page-section"><span className="eyebrow">YOUR ROOM</span><h1>Твой профиль</h1><div className="profile-card"><div className="profile-avatar">LR</div><div><b>Гость Lucky Room</b><small>Демо-профиль · Telegram пока не подключён</small></div></div><div className="profile-metrics"><div><small>Demo Points</small><b>{balance.toLocaleString('ru-RU')}</b></div><div><small>Игр сыграно</small><b>{history.length}</b></div><div><small>Предметов</small><b>{inventory.length}</b></div></div><div className="history-panel"><div className="section-heading"><h2><History size={18}/> История активности</h2><span>ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ</span></div>{history.length ? history.map((h, i) => <div className="history-row" key={i}><div><b>{h.label}</b><small>{h.time}</small></div><strong className={h.delta >= 0 ? 'positive' : 'negative'}>{h.delta > 0 ? '+' : ''}{h.delta} DP</strong></div>) : <p className="empty-state">Здесь появятся результаты твоих игр.</p>}</div></section>}
-
-    <footer><b>✦ LUCKY ROOM</b><span>DEMO BUILD · 2026</span><span>Demo Points не имеют денежной стоимости</span></footer>
-  </div>;
 }
-
-createRoot(document.getElementById('root')).render(<App/>);
