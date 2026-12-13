@@ -98,7 +98,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    for(let i=0;i<3;i++){
     const reel=new THREE.Group();reel.position.set((i-1)*1.78,.04,1.03);cabinet.add(reel);
     const drum=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2.82,72,1,true),M(0x271332,.72,.22));drum.rotation.z=Math.PI/2;reel.add(drum);
-    // Twelve angular positions create three complete visible symbol rows on each rotating drum.
+    // Eight indexed positions per drum expose the center symbol and one row above/below.
     for(let n=0;n<8;n++){
      const angle=n*Math.PI/4;const symbolIndex=n%6;const y=1.32*Math.sin(angle),z=1.32*Math.cos(angle);
      const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.91),M(0x3c2051,.58,.24));tile.position.set(0,y,z);tile.rotation.x=-angle;reel.add(tile);
