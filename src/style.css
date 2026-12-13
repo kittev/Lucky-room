@@ -65,3 +65,114 @@
   .games-grid{grid-auto-rows:150px;gap:10px}
   .games-grid>.game-card{padding:13px 10px}
 }
+
+
+/* Refined home layout: balance replaces the removed VIP panel */
+.top-info{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+  margin:0 0 16px;
+}
+.top-info .balance{
+  width:100%;
+  min-width:0;
+  justify-content:flex-start;
+  padding:10px 13px;
+  height:58px;
+  border-color:#765a9b;
+  background:linear-gradient(110deg,#39244f 0%,#2a1b40 58%,#241834 100%);
+}
+.top-info .balance b{
+  font-size:16px;
+  letter-spacing:.2px;
+}
+.top-info .balance .add{margin-left:auto}
+
+/* Consistent tile geometry and calmer visual hierarchy */
+.games-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:166px;
+  gap:12px;
+  align-items:stretch;
+}
+.games-grid>.game-card{
+  width:100%;
+  height:166px;
+  min-width:0;
+  min-height:166px;
+  padding:16px 13px;
+  border-radius:21px;
+  border-color:#674a83;
+  background:linear-gradient(145deg,#38244f 0%,#2d1d43 58%,#241832 100%);
+  box-shadow:inset 0 1px 0 #ffffff20,0 7px 16px #08041455;
+}
+.games-grid>.game-card:before{
+  content:"";
+  position:absolute;
+  width:112px;
+  height:112px;
+  right:-30px;
+  bottom:-35px;
+  border-radius:50%;
+  background:#b96bff20;
+  filter:blur(12px);
+  pointer-events:none;
+}
+.games-grid .game-text{
+  z-index:2;
+  width:100%;
+  max-width:100%;
+  padding:0 28% 0 0;
+}
+.games-grid .game-text b{
+  font-size:16px;
+  line-height:1.18;
+  letter-spacing:-.15px;
+  overflow-wrap:normal;
+  word-break:normal;
+}
+.games-grid .game-art{
+  z-index:1;
+  right:5px;
+  bottom:13px;
+  width:54%;
+  height:65%;
+  font-size:78px;
+  filter:drop-shadow(0 7px 8px #08031399);
+}
+.games-grid .game-card.wheel .game-art{font-size:82px}
+.games-grid .game-card.rocket .game-art{font-size:78px}
+.games-grid .game-card.plinko .game-art{font-size:76px}
+.games-grid .game-card.roulette .game-art{font-size:76px}
+.games-grid .game-card.chest .game-art{font-size:79px}
+.games-grid .tag{
+  z-index:3;
+  left:12px;
+  top:0;
+  padding:4px 9px;
+  border-radius:0 0 8px 8px;
+  font-size:9px;
+  letter-spacing:.35px;
+}
+.games-grid .arrow{
+  z-index:2;
+  width:27px;
+  height:27px;
+  left:12px;
+  bottom:11px;
+  font-size:23px;
+  background:linear-gradient(145deg,#7849a2,#4a2a68);
+  border:1px solid #ffffff17;
+}
+.daily-banner{
+  margin-top:2px;
+  border-color:#6d4d8a;
+  background:linear-gradient(105deg,#39254f,#2b1b40 75%);
+}
+@media(max-width:370px){
+  .games-grid{grid-auto-rows:150px;gap:10px}
+  .games-grid>.game-card{height:150px;min-height:150px;padding:14px 10px}
+  .games-grid .game-text b{font-size:14px}
+  .games-grid .game-art{font-size:68px}
+}
