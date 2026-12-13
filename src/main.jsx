@@ -17,7 +17,7 @@ const Icon=({type})=>{
 };
 
 function Slots3D({onStart,onFinish,onRefund,onError}){
- const symbols=['7','👑','💎','🔔','🍒','🍇'];
+ const symbols=['7','👑','💎','🔔','🍉','🍒'];
  const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
@@ -192,8 +192,8 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   }
  };
  return <div className="slots3d-wrap">
-  <div className="slots-promo-line"><span className="slots-live-dot"/> LUCKY ROOM ORIGINAL <b>MAX WIN ×20</b></div>
-  <div className="slots-machine-heading"><div><span>ЗОЛОТАЯ КОЛЛЕКЦИЯ</span><strong>LUCKY <i>777</i></strong></div><div className="slots-jackpot"><small>ТОП ВЫПЛАТА</small><b>×20</b></div></div>
+  <div className="slots-promo-line"><span className="slots-live-dot"/> LUCKY ROOM ORIGINAL <b>MAX WIN ×100</b></div>
+  <div className="slots-machine-heading"><div><span>ЗОЛОТАЯ КОЛЛЕКЦИЯ</span><strong>LUCKY <i>777</i></strong></div><div className="slots-jackpot"><small>ТОП ВЫПЛАТА</small><b>×100</b></div></div>
   <div className="slots3d-stage" ref={mountRef}/>
   <div className="slots3d-caption"><span/> ТРИ БАРАБАНА <span/> ОДНА ЛИНИЯ <span/></div>
   <div className="slots-paytable"><div className="slots-paytable-title">ТАБЛИЦА ВЫПЛАТ <small>3 одинаковых символа</small></div><div className="slots-paytable-grid"><div><b>7</b><span>×100</span></div><div><b>👑</b><span>×50</span></div><div><b>💎</b><span>×25</span></div><div><b>🔔</b><span>×15</span></div><div><b>🍉</b><span>×10</span></div><div><b>🍒</b><span>×5</span></div></div><p>Пара семёрок ×2 · пара бриллиантов ×1.5 · пара корон ×1.2</p></div>
