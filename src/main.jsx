@@ -249,7 +249,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const turn= Math.PI*2;
    const targets=indexes.map((index,i)=>{
     const current=reels[i].rotation.x;
-    const desired=index*turn/8;
+    const desired=-index*turn/8;
     const forward=((desired-(current%turn))+turn)%turn;
     return current+forward+(2.5+i*1.05)*turn;
    });
