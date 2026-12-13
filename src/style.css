@@ -277,6 +277,21 @@
 
 /* Rebuilt slot artwork: jewel-vault stage and richer reel window */
 .slots3d-wrap{background:radial-gradient(ellipse at 50% 4%,#7427b7 0%,#35104f 43%,#180a2c 100%);border:1px solid #bd7aff;box-shadow:inset 0 0 36px #a72cff33,0 12px 34px #080313aa}
+.slots3d-stage{height:410px;border:0;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#542477 0%,#25103e 62%,#160725 100%);box-shadow:inset 0 0 45px #d44bff33,0 0 22px #a92cff33}
+.slots-paytable-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 12px;padding:11px 14px;border:1px solid #a85cce;border-radius:14px;background:linear-gradient(110deg,#4b1d70,#29103f);color:#fff2d4;text-align:left;box-shadow:inset 0 1px #fff3,0 4px 12px #08031366}
+.slots-paytable-toggle span{display:flex;flex-direction:column;gap:2px}
+.slots-paytable-toggle b{font-size:13px;font-weight:900}
+.slots-paytable-toggle small{font-size:10px;color:#cbb2df}
+.slots-paytable-toggle i{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#8d3ac0;color:#fff;font-size:20px;font-style:normal}
+.slots-paytable-toggle.open{border-color:#f2c66d}
+.slots-paytable-expanded{margin-top:0}
+.slots-paytable-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.slots-paytable-grid>div{flex-direction:row;justify-content:space-between;padding:8px 10px}
+.slots-paytable-grid b{font-size:13px;white-space:nowrap}
+.slots-paytable-grid span{font-size:12px}
+.slots-paytable-expanded>p{text-align:left;font-size:10px;line-height:1.5}
+@media(min-width:700px){.slots3d-stage{height:470px}}
+@media(max-width:380px){.slots3d-stage{height:360px}}
 .slots-machine-heading{background:linear-gradient(105deg,#7624a8,#32104e 56%,#6c2398);border:2px solid #ffcc69;box-shadow:inset 0 2px 8px #fff5,0 0 18px #b52cff55}
 .slots-machine-heading strong{font-family:Georgia,serif;font-size:28px;letter-spacing:1px;text-shadow:0 2px 0 #8c3c18,0 0 16px #ffc65b}
 .slots-machine-heading strong i{color:#ffdb78}
