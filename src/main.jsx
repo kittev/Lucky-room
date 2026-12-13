@@ -134,7 +134,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    // Camera-ready framing and soft animation.
    const resize=()=>{if(disposed||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
    observer=new ResizeObserver(resize);observer.observe(host);resize();
-   const clock=new THREE.Clock();const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning){reels.forEach((r,i)=>{r.rotation.x+ = Math.sin(t*.48+i*1.4)*.000025;});}particles.forEach((p,i)=>{p.position.y+=Math.sin(t*.8+p.userData.phase)*.00055;p.rotation.y=t*.16+i*.08;});marqueeBulbs.forEach((b,i)=>{b.material.emissiveIntensity=.55+.35*(.5+.5*Math.sin(t*2.6+i*.58));});crest.rotation.z=Math.sin(t*.55)*.012;crestGem.rotation.y=t*.5;lever.rotation.z=spinRef.current?.spinning?-.07+Math.sin(t*9)*.025:Math.sin(t*.7)*.012;renderer.render(scene,camera);};spinRef.current={reels,renderer,spinning:false};render();
+   const idleAngles=reels.map(r=>r.rotation.x);const clock=new THREE.Clock();const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning){const base=spinRef.current?.idleAngles||idleAngles;reels.forEach((r,i)=>{r.rotation.x=base[i]+Math.sin(t*.48+i*1.4)*.0025;});}particles.forEach((p,i)=>{p.position.y+=Math.sin(t*.8+p.userData.phase)*.00055;p.rotation.y=t*.16+i*.08;});marqueeBulbs.forEach((b,i)=>{b.material.emissiveIntensity=.55+.35*(.5+.5*Math.sin(t*2.6+i*.58));});crest.rotation.z=Math.sin(t*.55)*.012;crestGem.rotation.y=t*.5;lever.rotation.z=spinRef.current?.spinning?-.07+Math.sin(t*9)*.025:Math.sin(t*.7)*.012;renderer.render(scene,camera);};spinRef.current={reels,renderer,idleAngles,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);setStageError('Не удалось загрузить 3D-автомат. Обнови экран и попробуй снова.');}
   return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
@@ -182,7 +182,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   const spinMotion=now=>{
    if(!motionActive)return;
    const seconds=(now-motionOrigin)/1000;
-   const angle=seconds<=ramp?.5*acceleration*seconds*seconds:.5*acceleration*ramp*ramp+(seconds-ramp)*acceleration*ramp;
+   const angle=seconds<=ramp ? 0.5*acceleration*seconds*seconds : 0.5*acceleration*ramp*ramp+(seconds-ramp)*acceleration*ramp;
    reels.forEach((r,i)=>{r.rotation.x=motionStarts[i]+angle*(1+i*.075);});
    motionFrame=requestAnimationFrame(spinMotion);
   };
@@ -235,6 +235,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
     return current+forward+(2.5+i*1.05)*turn;
    });
    await settleReels(targets,2150,true);
+   game.idleAngles=reels.map(r=>r.rotation.x);
    const result=calculatePayout(indexes),combo=indexes.map(index=>symbols[index]);
    const win=Math.floor(bet*result.multiplier);
    game.spinning=false;setBusy(false);
@@ -245,6 +246,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    await ensureVisibleSpin();
    const stopped=reels.map(r=>Math.round(r.rotation.x/(Math.PI/4))*(Math.PI/4));
    await settleReels(stopped,560,false);
+   game.idleAngles=reels.map(r=>r.rotation.x);
    game.spinning=false;setBusy(false);onRefund?.(bet);
    setLastResult(null);onError?.(error.message||'Не удалось завершить розыгрыш');
   }
