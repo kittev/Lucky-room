@@ -274,3 +274,16 @@
 .slots-spin-icon{font-size:16px;color:#a45d28;text-shadow:0 1px #fff9}
 .slots3d-button:active{transform:translateY(2px);box-shadow:inset 0 2px 2px #fff,0 3px 0 #98531f,0 6px 12px #f6a43d33}
 @media(max-width:370px){.slots3d-stage{height:278px}.slots-machine-heading strong{font-size:20px}.slots-paytable{padding:9px 7px}.slots-paytable-grid{gap:3px}.slots-paytable-grid>div{padding:6px 1px}}
+
+/* Rebuilt slot artwork: jewel-vault stage and richer reel window */
+.slots3d-wrap{background:radial-gradient(ellipse at 50% 4%,#7427b7 0%,#35104f 43%,#180a2c 100%);border:1px solid #bd7aff;box-shadow:inset 0 0 36px #a72cff33,0 12px 34px #080313aa}
+.slots-machine-heading{background:linear-gradient(105deg,#7624a8,#32104e 56%,#6c2398);border:2px solid #ffcc69;box-shadow:inset 0 2px 8px #fff5,0 0 18px #b52cff55}
+.slots-machine-heading strong{font-family:Georgia,serif;font-size:28px;letter-spacing:1px;text-shadow:0 2px 0 #8c3c18,0 0 16px #ffc65b}
+.slots-machine-heading strong i{color:#ffdb78}
+.slots3d-stage{height:365px;border:2px solid #d99a45;border-radius:19px;background:radial-gradient(ellipse at 50% 48%,#6f22a7 0%,#2b0b50 55%,#160725 100%);box-shadow:inset 0 0 50px #d44bff55,0 0 20px #a92cff55;overflow:hidden}
+.slots-paytable{background:linear-gradient(145deg,#3f155f,#210c39);border:1px solid #a85cce;box-shadow:inset 0 1px #fff3,0 6px 18px #09031366}
+.slots-paytable-grid>div{background:linear-gradient(155deg,#65318a,#30134b);border-color:#a46ac1;box-shadow:inset 0 1px #fff3,0 3px 8px #10051d66}
+.slots-paytable-grid b{font-size:20px;text-shadow:0 0 12px #ffd77c88}
+.bet-panel{background:linear-gradient(145deg,#3d1858,#210d36);border-color:#a45ec5}
+.slots3d-button{background:linear-gradient(180deg,#ffe7a0,#ffbd43 55%,#d97819);border-color:#fff0bd;color:#592b20;box-shadow:inset 0 2px 2px #fff,0 5px 0 #9a4d18,0 10px 20px #ff9d3255}
+@media(max-width:380px){.slots3d-stage{height:320px}}
