@@ -24,7 +24,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   let renderer,scene,camera,raf,observer,disposed=false;
   try{
    scene=new THREE.Scene();scene.background=new THREE.Color(0x1b0734);
-   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(0,.12,9.2);camera.lookAt(0,.05,0);
+   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(0,.18,10.4);camera.lookAt(0,.05,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
    renderer.setSize(host.clientWidth,host.clientHeight);
@@ -47,8 +47,8 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
     g.position.set(x,y,z);g.rotation.set(.25+x,.4+y,.15);g.castShadow=true;scene.add(g);return g;
    };
    const jewelMat=mat(0x54207b,.72,.18,0x3d0877);
-   const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,8),gold);crownBase.position.set(0,2.63,.18);scene.add(crownBase);
-   for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.48,4),gold);spike.position.set(.62*Math.cos(a),2.93,.18+.62*Math.sin(a));spike.rotation.z=-.28*Math.cos(a);scene.add(spike);const ruby=new THREE.Mesh(new THREE.SphereGeometry(.095,20,20),mat(0xc12cff,.35,.15,0x9b18ff));ruby.position.set(.62*Math.cos(a),2.83,.24+.62*Math.sin(a));scene.add(ruby);}
+   const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,8),gold);crownBase.position.set(0,2.42,.18);scene.add(crownBase);
+   for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.48,4),gold);spike.position.set(.62*Math.cos(a),2.68,.18+.62*Math.sin(a));spike.rotation.z=-.28*Math.cos(a);scene.add(spike);const ruby=new THREE.Mesh(new THREE.SphereGeometry(.095,20,20),mat(0xc12cff,.35,.15,0x9b18ff));ruby.position.set(.62*Math.cos(a),2.58,.24+.62*Math.sin(a));scene.add(ruby);}
    crystal(-3.18,-1.55,.45,.34,0x54baff);crystal(-2.85,-1.9,.55,.22,0xa34bff);crystal(3.12,-1.52,.45,.36,0x63c8ff);crystal(2.82,-1.92,.55,.2,0xc34cff);
    const chestGroup=new THREE.Group();chestGroup.position.set(-2.82,-1.75,.5);chestGroup.scale.set(.52,.52,.52);scene.add(chestGroup);
    const chestBody=new THREE.Mesh(new THREE.BoxGeometry(1.25,.62,.65),mat(0x6a2c31,.65,.28));chestBody.position.y=.1;chestGroup.add(chestBody);
@@ -68,39 +68,37 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    sx.textAlign='center';sx.textBaseline='middle';sx.font='900 104px Arial';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=24;sx.fillText('LUCKY 777',512,94);
    const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
-   // Slot drums use a horizontal X axis. Symbols are arranged around
-   // the Y/Z circumference and the whole drum rotates around X.
-   const colors=['#ff5d5d','#ffd36e','#69caff','#ffe18b','#ff729c','#bd85ff'];
-   const symbolTextures=symbols.map((symbol,index)=>{
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
-    const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,512,768);grad.addColorStop(0,'#6e3b91');grad.addColorStop(.42,'#32134d');grad.addColorStop(1,'#180b2b');
-    ctx.fillStyle=grad;ctx.fillRect(0,0,512,768);
-    ctx.fillStyle='#ffffff08';for(let y=0;y<768;y+=32)ctx.fillRect(0,y,512,2);
-    ctx.strokeStyle='#ffdb8c';ctx.lineWidth=22;ctx.strokeRect(13,13,486,742);
-    ctx.strokeStyle='#fff0bd';ctx.lineWidth=5;ctx.strokeRect(31,31,450,706);
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
-    if(index===0){ctx.font='italic 900 310px Georgia';ctx.lineJoin='round';ctx.lineWidth=26;ctx.strokeStyle='#6b171c';ctx.shadowColor='#ff4949';ctx.shadowBlur=38;ctx.strokeText('7',256,386);ctx.fillStyle='#ff4d4d';ctx.fillText('7',256,386);ctx.lineWidth=7;ctx.strokeStyle='#fff2a8';ctx.strokeText('7',256,386);}
-    else{ctx.font='300px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.shadowColor=colors[index];ctx.shadowBlur=40;ctx.fillText(symbol,256,385);}
-    ctx.restore();
-    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;
-   });
+   // Real modeled reel symbols: no emoji textures or flat symbol cards.
+   const symbolGold=mat(0xffcf69,.88,.2,0x7b3908), ruby=mat(0xd91e38,.42,.2,0x650016), rubyLight=mat(0xff5964,.3,.18,0x9d1528), diamondMat=new THREE.MeshPhysicalMaterial({color:0x55c9ff,metalness:.18,roughness:.08,transmission:.18,thickness:.8,clearcoat:1,clearcoatRoughness:.05,emissive:0x1269c9,emissiveIntensity:.32}), bellMat=mat(0xffcf42,.88,.16,0x9b5900), leafMat=mat(0x48bd55,.22,.32), rindMat=mat(0x168e50,.25,.28), fruitMat=mat(0xf33155,.18,.25);
+   const makeSeven=()=>{
+    const sh=new THREE.Shape();sh.moveTo(-.42,.48);sh.lineTo(.43,.48);sh.lineTo(.43,.32);sh.lineTo(-.04,-.48);sh.lineTo(-.27,-.48);sh.lineTo(.12,.25);sh.lineTo(-.42,.25);sh.closePath();
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.055,bevelThickness:.045});
+    const mesh=new THREE.Mesh(geo,[ruby,rubyLight]);mesh.scale.set(1.28,1.28,1);mesh.rotation.z=-.08;mesh.castShadow=true;return mesh;
+   };
+   const makeCrown=()=>{
+    const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.43,.48,.19,9),symbolGold);base.position.y=-.12;g.add(base);
+    const band=new THREE.Mesh(new THREE.TorusGeometry(.4,.055,12,48),pale);band.rotation.x=Math.PI/2;band.position.y=-.02;g.add(band);
+    for(let j=0;j<5;j++){const x=-.36+j*.18;const spike=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,5),symbolGold);spike.position.set(x,.17+((j%2)*.07),0);spike.rotation.z=(j-2)*-.12;g.add(spike);}
+    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.14,1),diamondMat);gem.position.set(0,.04,.1);g.add(gem);return g;
+   };
+   const makeDiamond=()=>{const g=new THREE.Group();const top=new THREE.Mesh(new THREE.OctahedronGeometry(.47,1),diamondMat);top.scale.set(1.18,.9,.62);top.rotation.z=Math.PI/4;top.castShadow=true;g.add(top);const glint=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.12,.2,.27);g.add(glint);return g;};
+   const makeBell=()=>{const g=new THREE.Group();const profile=[new THREE.Vector2(.08,.42),new THREE.Vector2(.17,.34),new THREE.Vector2(.24,.12),new THREE.Vector2(.38,-.12),new THREE.Vector2(.4,-.25),new THREE.Vector2(.34,-.31),new THREE.Vector2(.08,-.31)];const bell=new THREE.Mesh(new THREE.LatheGeometry(profile,48),bellMat);bell.castShadow=true;g.add(bell);const rim=new THREE.Mesh(new THREE.TorusGeometry(.36,.055,12,48),pale);rim.position.y=-.27;g.add(rim);const clapper=new THREE.Mesh(new THREE.SphereGeometry(.09,18,18),symbolGold);clapper.position.y=-.39;g.add(clapper);const knob=new THREE.Mesh(new THREE.SphereGeometry(.105,18,18),symbolGold);knob.position.y=.43;g.add(knob);return g;};
+   const makeWatermelon=()=>{const g=new THREE.Group();const rind=new THREE.Mesh(new THREE.SphereGeometry(.43,32,24),rindMat);rind.scale.set(1.1,.78,.42);g.add(rind);const flesh=new THREE.Mesh(new THREE.SphereGeometry(.37,32,24),fruitMat);flesh.scale.set(1.08,.77,.43);flesh.position.z=.045;g.add(flesh);for(let i=0;i<5;i++){const seed=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),mat(0x35152b,.1,.4));seed.position.set((i-2)*.13,Math.sin(i*1.3)*.12,.23);g.add(seed);}return g;};
+   const makeCherries=()=>{const g=new THREE.Group();for(let i=0;i<2;i++){const berry=new THREE.Mesh(new THREE.SphereGeometry(.24,28,24),ruby);berry.position.set(i===0?-.2:.2,-.12,0);berry.scale.y=.92;berry.castShadow=true;g.add(berry);const stem=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(i===0?-.2:.2,.08,0),new THREE.Vector3(i===0?-.15:.15,.47,.02),new THREE.Vector3(0,.5,.03)),16,.025,8,false),leafMat);g.add(stem);}const leaf=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),leafMat);leaf.scale.set(1.5,.35,.5);leaf.position.set(.12,.38,0);leaf.rotation.z=-.3;g.add(leaf);return g;};
+   const symbolBuilders=[makeSeven,makeCrown,makeDiamond,makeBell,makeWatermelon,makeCherries];
    const reels=[];
    for(let i=0;i<3;i++){
     const group=new THREE.Group();group.position.set((i-1)*1.78,.03,.83);scene.add(group);
-    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));
-    core.rotation.z=Math.PI/2;group.add(core);
-    for(let k=0;k<symbols.length;k++){
-     const angle=k*Math.PI*2/symbols.length;
-     const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.76),new THREE.MeshStandardMaterial({map:symbolTextures[k],metalness:.18,roughness:.27,side:THREE.DoubleSide}));
-     panel.position.set(0,.792*Math.sin(angle),.792*Math.cos(angle));
-     panel.rotation.x=-angle;group.add(panel);
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));core.rotation.z=Math.PI/2;group.add(core);
+    for(let k=0;k<symbolBuilders.length;k++){
+     const angle=k*Math.PI*2/symbolBuilders.length;
+     const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.76),mat(0x35154f,.48,.3,0x180629));tile.position.set(0,.792*Math.sin(angle),.792*Math.cos(angle));tile.rotation.x=-angle;group.add(tile);
+     const frame=new THREE.Mesh(new THREE.BoxGeometry(1.31,.79,.075),symbolGold);frame.position.set(0,.792*Math.sin(angle),.77*Math.cos(angle));frame.rotation.x=-angle;group.add(frame);
+     const icon=new THREE.Group();icon.position.set(0,.792*Math.sin(angle),.88*Math.cos(angle));icon.rotation.x=-angle;icon.scale.setScalar(k===0?1.02:.82);icon.add(symbolBuilders[k]());group.add(icon);
     }
     for(const x of [-.8,.8]){
-     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);
-     cap.rotation.z=Math.PI/2;cap.position.x=x;group.add(cap);
-     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);
-     rim.rotation.y=Math.PI/2;rim.position.x=x;group.add(rim);
+     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.rotation.z=Math.PI/2;cap.position.x=x;group.add(cap);
+     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.rotation.y=Math.PI/2;rim.position.x=x;group.add(rim);
     }
     reels.push(group);
    }
