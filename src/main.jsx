@@ -17,7 +17,7 @@ const Icon=({type})=>{
 };
 
 function Slots3D({onStart,onFinish}){
- const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50);
+ const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
   let renderer,scene,camera,raf,observer,disposed=false;
@@ -50,32 +50,35 @@ function Slots3D({onStart,onFinish}){
    sx.textAlign='center';sx.textBaseline='middle';sx.font='900 104px Arial';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=24;sx.fillText('LUCKY 777',512,94);
    const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
+   // Six symbol panels are mounted around each 3D reel. The same
+   // symbol index drives the visible stop position and the payout calculation.
    const symbols=['7','♦','★','♣','●','BAR'];
    const colors=['#ffe08b','#ff8db7','#8de5ff','#a6f08d','#f8c5ff','#ffd16a'];
-   function makeReelTexture(shift){
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+   const symbolTextures=symbols.map((symbol,index)=>{
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
     const ctx=canvas.getContext('2d');
-    const bg=ctx.createLinearGradient(0,0,1024,0);bg.addColorStop(0,'#5d3a75');bg.addColorStop(.12,'#f9e4ad');bg.addColorStop(.28,'#fff8e5');bg.addColorStop(.5,'#cbb5df');bg.addColorStop(.72,'#fff8e5');bg.addColorStop(.9,'#f0d18a');bg.addColorStop(1,'#4b2a68');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,1024,512);
-    for(let i=0;i<6;i++){
-     const x=i*1024/6;ctx.fillStyle=i%2?'#321d49':'#402052';ctx.fillRect(x+7,12,1024/6-14,488);
-     const g=ctx.createLinearGradient(x,0,x+170,0);g.addColorStop(0,'#1b1029');g.addColorStop(.5,'#54306c');g.addColorStop(1,'#21132f');
-     ctx.fillStyle=g;ctx.fillRect(x+12,18,1024/6-24,476);
-     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=symbols[(i+shift)%symbols.length]==='BAR'?'900 50px Arial':'900 112px Arial';
-     ctx.lineWidth=8;ctx.strokeStyle='#190e24';ctx.shadowColor=colors[(i+shift)%colors.length];ctx.shadowBlur=18;
-     ctx.strokeText(symbols[(i+shift)%symbols.length],x+85,256);ctx.fillStyle=colors[(i+shift)%colors.length];ctx.fillText(symbols[(i+shift)%symbols.length],x+85,256);ctx.shadowBlur=0;
-     ctx.strokeStyle='#f5d88e';ctx.lineWidth=3;ctx.strokeRect(x+10,16,1024/6-20,480);
-    }
+    const grad=ctx.createLinearGradient(0,0,512,768);grad.addColorStop(0,'#76508f');grad.addColorStop(.48,'#29183d');grad.addColorStop(1,'#160d24');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,512,768);
+    ctx.strokeStyle='#f4d58d';ctx.lineWidth=18;ctx.strokeRect(13,13,486,742);
+    ctx.strokeStyle='#ffffff30';ctx.lineWidth=5;ctx.strokeRect(31,31,450,706);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=symbol==='BAR'?'900 100px Arial':'900 250px Arial';
+    ctx.lineJoin='round';ctx.lineWidth=18;ctx.strokeStyle='#170c25';ctx.shadowColor=colors[index];ctx.shadowBlur=32;ctx.strokeText(symbol,256,382);
+    ctx.fillStyle=colors[index];ctx.fillText(symbol,256,382);ctx.shadowBlur=0;
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;
-   }
+   });
    const reels=[];
    for(let i=0;i<3;i++){
     const group=new THREE.Group();group.position.set((i-1)*1.78,.03,.83);scene.add(group);
-    const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.79,.79,1.55,96,1,true),new THREE.MeshStandardMaterial({map:makeReelTexture(i),metalness:.18,roughness:.24,side:THREE.DoubleSide}));
-    cylinder.rotation.x=Math.PI/2;group.add(cylinder);
-    for(const z of [-.8,.8]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.rotation.x=Math.PI/2;cap.position.z=z;group.add(cap);}
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.position.z=.86;group.add(rim);
-    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.06,32),gold);hub.rotation.x=Math.PI/2;hub.position.z=.91;group.add(hub);
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));group.add(core);
+    for(let k=0;k<symbols.length;k++){
+     const angle=k*Math.PI*2/symbols.length;
+     const panel=new THREE.Mesh(new THREE.PlaneGeometry(.76,1.28),new THREE.MeshStandardMaterial({map:symbolTextures[k],metalness:.18,roughness:.27,side:THREE.DoubleSide}));
+     panel.position.set(.792*Math.sin(angle),0,.792*Math.cos(angle));panel.rotation.y=angle;group.add(panel);
+    }
+    for(const y of [-.8,.8]){
+     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.position.y=y;group.add(cap);
+     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.rotation.x=Math.PI/2;rim.position.y=y;group.add(rim);
+    }
     reels.push(group);
    }
    // Recessed viewing window, glass sheen, and the central payline.
@@ -90,22 +93,46 @@ function Slots3D({onStart,onFinish}){
    const resize=()=>{if(disposed||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
    observer=new ResizeObserver(resize);observer.observe(host);resize();
    const clock=new THREE.Clock();
-   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.z=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
+   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.y=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
    spinRef.current={reels,renderer,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);}
   return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
+ const calculatePayout=(indexes)=>{
+  const [a,b,c]=indexes,counts={};
+  indexes.forEach(index=>counts[index]=(counts[index]||0)+1);
+  if(a===b&&b===c){
+   const tripleMultipliers=[20,12,8,5,3,4];
+   return {multiplier:tripleMultipliers[a],label:'ТРИ '+symbols[a]};
+  }
+  if(counts[0]===2)return {multiplier:2,label:'ПАРА СЕМЁРОК'};
+  if(counts[1]===2)return {multiplier:1.5,label:'ПАРА БРИЛЛИАНТОВ'};
+  if(counts[2]===2)return {multiplier:1.2,label:'ПАРА ЗВЁЗД'};
+  return {multiplier:0,label:'БЕЗ ВЫИГРЫША'};
+ };
  const spin=()=>{
   const game=spinRef.current;if(busy||!game)return;
   if(onStart?.(bet)===false)return;
   setBusy(true);game.spinning=true;
-  const reels=game.reels,starts=reels.map(r=>r.rotation.z);
-  const turns=[Math.PI*18,Math.PI*22,Math.PI*26],duration=4700,start=performance.now();
+  // A fresh independent random stop is drawn for every reel on every spin.
+  // These exact indexes control both the animation and the payout.
+  const indexes=Array.from({length:3},()=>Math.floor(Math.random()*symbols.length));
+  const reels=game.reels,starts=reels.map(r=>r.rotation.y);
+  const duration=4900,start=performance.now(),extraTurns=[7,9,11];
+  const targets=indexes.map(index=>-index*Math.PI*2/symbols.length);
+  const deltas=targets.map((target,i)=>((target-starts[i])%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+extraTurns[i]*Math.PI*2);
   const tick=now=>{
    const p=Math.min(1,(now-start)/duration);
-   reels.forEach((r,i)=>{const delay=i*.16;const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));const eased=1-Math.pow(1-q,5);r.rotation.z=starts[i]+turns[i]*eased;});
+   reels.forEach((r,i)=>{const delay=i*.17;const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));const eased=1-Math.pow(1-q,5);r.rotation.y=starts[i]+deltas[i]*eased;});
    if(p<1)requestAnimationFrame(tick);
-   else{game.spinning=false;setBusy(false);const multipliers=[0,0,0,.5,1,2,3,5,10];const multiplier=multipliers[Math.floor(Math.random()*multipliers.length)];onFinish?.(bet,Math.floor(bet*multiplier),multiplier);}
+   else{
+    reels.forEach((r,i)=>{r.rotation.y=targets[i];});
+    game.spinning=false;setBusy(false);
+    const result=calculatePayout(indexes),combo=indexes.map(index=>symbols[index]);
+    const win=Math.floor(bet*result.multiplier);
+    setLastResult({combo,win,multiplier:result.multiplier,label:result.label});
+    onFinish?.(bet,win,result.multiplier,combo,result);
+   }
   };requestAnimationFrame(tick);
  };
  return <div className="slots3d-wrap">
@@ -113,7 +140,7 @@ function Slots3D({onStart,onFinish}){
   <div className="slots3d-caption">ТРИ БАРАБАНА · ЛИНИЯ ВЫИГРЫША</div>
   <div className="bet-panel"><div className="bet-heading"><b>РАЗМЕР СТАВКИ</b><span>Выбери сумму перед вращением</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
   <button className="gold-button slots3d-button" disabled={busy} onClick={spin}>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`КРУТИТЬ ЗА ${bet} ⭐`}</button>
-  <p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
+  {lastResult&&<div className="slots-result"><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
  </div>;
 }
 function App(){
@@ -131,7 +158,7 @@ function App(){
  {page==='wheel'&&<><Header back/><h1 className="page-title">Колесо фортуны</h1><div className={'wheel '+(spinning?'spinning':'')}><span>⭐</span><span>🎁</span><span>💎</span><span>🪙</span><span>🎉</span><span>🌟</span><b>➤</b></div><button className="gold-button spin-btn" disabled={spinning} onClick={spin}>{spinning?'КРУТИМ...':'КРУТИТЬ ЗА 100 ⭐'}</button>{prize&&<p className="win-message">Твой приз: {prize}</p>}</>}
  {page==='cases'&&<><Header back/><h1 className="page-title">Кейсы и призы</h1><div className="case-feature"><span>🎁</span><div><b>Премиум кейс</b><small>Подарки и кристаллы</small><button className="gold-button" onClick={()=>{if(balance<300){setNotice('Недостаточно звёзд');return;}setBalance(v=>v-300);setOpened(true);setNotice('Кейс открыт!');}}>ОТКРЫТЬ · 300 ⭐</button></div></div>{opened&&<p className="win-message">Новый подарок в коллекции!</p>}</>}
  {page==='games'&&<><Header back/><h1 className="page-title">Игры</h1><section className="games-grid">{games.map(g=><Card key={g.id} g={g}/>)}</section></>}
- {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier)=>{setBalance(v=>v+win);setNotice(win?('Выигрыш: '+win+' ⭐ · x'+multiplier):'В этот раз без выигрыша. Попробуй ещё раз!');}}/></>}
+ {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier,combo,result)=>{setBalance(v=>v+win);setNotice(win?('Выпало '+combo.join(' ')+' · выигрыш '+win+' ⭐ · x'+multiplier):('Выпало '+combo.join(' ')+' · без выигрыша'));}}/></>}
  {page==='tasks'&&<><Header back/><h1 className="page-title">Задания</h1><button className="task-card" onClick={()=>{if(!task){setTask(true);setBalance(v=>v+100);}setNotice(task?'Задание уже выполнено':'+100 ⭐ начислено');}}>Подпишись на новости <b>{task?'✓':'+100 ⭐'}</b></button></>}
  {page==='referrals'&&<><Header back/><h1 className="page-title">Рефералы</h1><div className="case-feature"><span>👥</span><div><b>Приглашай друзей</b><small>Получай бонусы</small><button className="gold-button" onClick={()=>setNotice('Ссылка-приглашение скоро появится')}>ПРИГЛАСИТЬ</button></div></div></>}
  {page==='profile'&&<><Header back/><div className="profile"><span>♛</span><h2>Профиль</h2><small>Lucky Room</small><b>⭐ {balance.toLocaleString('ru-RU')}</b></div><button className="task-card" onClick={()=>go('cases')}>Мои призы　›</button></>}
