@@ -152,7 +152,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    if(!Array.isArray(verified)||verified.some((v,i)=>v!==proof.indexes[i]))throw new Error('Проверка честности не пройдена');
    const indexes=proof.indexes,reels=game.reels,starts=reels.map(r=>r.rotation.x);
    const duration=4900,start=performance.now(),extraTurns=[7,9,11];
-   const targets=indexes.map(index=>-index*Math.PI*2/symbols.length);
+   const targets=indexes.map(index=>index*Math.PI*2/symbols.length);
    const deltas=targets.map((target,i)=>((target-starts[i])%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+extraTurns[i]*Math.PI*2);
    await new Promise(resolve=>{
     const tick=now=>{
@@ -173,10 +173,13 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   }
  };
  return <div className="slots3d-wrap">
+  <div className="slots-promo-line"><span className="slots-live-dot"/> LUCKY ROOM ORIGINAL <b>MAX WIN ×20</b></div>
+  <div className="slots-machine-heading"><div><span>ЗОЛОТАЯ КОЛЛЕКЦИЯ</span><strong>LUCKY <i>777</i></strong></div><div className="slots-jackpot"><small>ТОП ВЫПЛАТА</small><b>×20</b></div></div>
   <div className="slots3d-stage" ref={mountRef}/>
-  <div className="slots3d-caption">ТРИ БАРАБАНА · ЛИНИЯ ВЫИГРЫША</div>
-  <div className="bet-panel"><div className="bet-heading"><b>РАЗМЕР СТАВКИ</b><span>Выбери сумму перед вращением</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
-  <button className="gold-button slots3d-button" disabled={busy} onClick={spin}>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`КРУТИТЬ ЗА ${bet} ⭐`}</button>
+  <div className="slots3d-caption"><span/> ТРИ БАРАБАНА <span/> ОДНА ЛИНИЯ <span/></div>
+  <div className="slots-paytable"><div className="slots-paytable-title">ТАБЛИЦА ВЫПЛАТ <small>3 одинаковых символа</small></div><div className="slots-paytable-grid"><div><b>7</b><span>×20</span></div><div><b>♦</b><span>×12</span></div><div><b>★</b><span>×8</span></div><div><b>♣</b><span>×5</span></div><div><b>●</b><span>×3</span></div><div><b>BAR</b><span>×4</span></div></div><p>Пары семёрок ×2 · пары бриллиантов ×1.5 · пары звёзд ×1.2</p></div>
+  <div className="bet-panel"><div className="bet-heading"><b>ТВОЯ СТАВКА</b><span>Выбери размер вращения</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
+  <button className="gold-button slots3d-button" disabled={busy} onClick={spin}><span className="slots-spin-icon">✦</span>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`ВРАЩАТЬ · ${bet} ⭐`}<span className="slots-spin-icon">✦</span></button>
   {lastResult?.pending&&<div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША</b><small>Хеш до вращения: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small><span>Результат фиксируется сервером…</span></div>}
   {lastResult?.verified&&<><div className="slots-result"><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div><div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША <i>✓ ПОДТВЕРЖДЕНО</i></b><small>Server seed: {lastResult.serverSeed}</small><small>SHA-256: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small></div></>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
  </div>;
