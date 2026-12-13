@@ -176,3 +176,20 @@
   .games-grid .game-text b{font-size:14px}
   .games-grid .game-art{font-size:68px}
 }
+
+
+/* Approved illustrated slots tile */
+.games-grid>.slots-card{
+  padding:0;
+  border:0;
+  background:#24113f;
+  box-shadow:0 7px 18px #08041466,0 0 14px #a34cff22;
+}
+.games-grid>.slots-card:before{display:none}
+.games-grid>.slots-card .game-card-image{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:fill;
+  border-radius:inherit;
+}
