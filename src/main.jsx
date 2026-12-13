@@ -22,100 +22,109 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
   let renderer,scene,camera,raf,observer,disposed=false;
+  const resources=[];
   try{
-   scene=new THREE.Scene();scene.background=new THREE.Color(0x1b0734);
-   camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,.12,11.8);camera.lookAt(0,.02,0);
+   scene=new THREE.Scene();scene.background=new THREE.Color(0x10051f);scene.fog=new THREE.FogExp2(0x160824,.025);
+   camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,.15,13.8);camera.lookAt(0,.05,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-   renderer.setSize(host.clientWidth,host.clientHeight);
-   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
-   host.appendChild(renderer.domElement);
-   scene.add(new THREE.HemisphereLight(0xe9d5ff,0x16091f,2.1));
-   const key=new THREE.DirectionalLight(0xffe0a0,3.4);key.position.set(-4,6,7);key.castShadow=true;scene.add(key);
-   const fill=new THREE.PointLight(0xb56aff,125,20);fill.position.set(4,1,4);scene.add(fill);
-   const warm=new THREE.PointLight(0xffc45c,105,17);warm.position.set(-4,-2,3);scene.add(warm);
-   const backGlow=new THREE.PointLight(0x7b22ff,85,16);backGlow.position.set(0,2,-2);scene.add(backGlow);
-   const mat=(color,metalness=.25,roughness=.35,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.25});
-   const cabinet=new THREE.Mesh(new THREE.BoxGeometry(7.15,4.65,.72),mat(0x45205f,.82,.24));cabinet.position.y=.02;cabinet.castShadow=true;cabinet.receiveShadow=true;scene.add(cabinet);
-   const inset=new THREE.Mesh(new THREE.BoxGeometry(6.62,4.1,.16),mat(0x170d25,.35,.35));inset.position.set(0,.02,.43);scene.add(inset);
-   const header=new THREE.Mesh(new THREE.BoxGeometry(6.45,.66,.18),mat(0x29143f,.65,.25));header.position.set(0,1.73,.57);scene.add(header);
-   const gold=mat(0xffd47a,.9,.18,0x7a4510), pale=mat(0xffe6aa,.8,.22);
-   // Jewel-vault details: crown, crystal clusters and treasure plinths.
-   const crystal=(x,y,z,size,color)=>{
-    const g=new THREE.Mesh(new THREE.OctahedronGeometry(size,1),new THREE.MeshPhysicalMaterial({color,metalness:.22,roughness:.12,transmission:.08,thickness:.5,emissive:color,emissiveIntensity:.16}));
-    g.position.set(x,y,z);g.rotation.set(.25+x,.4+y,.15);g.castShadow=true;scene.add(g);return g;
-   };
-   const jewelMat=mat(0x54207b,.72,.18,0x3d0877);
-   const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,8),gold);crownBase.position.set(0,2.42,.18);scene.add(crownBase);
-   for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.48,4),gold);spike.position.set(.62*Math.cos(a),2.68,.18+.62*Math.sin(a));spike.rotation.z=-.28*Math.cos(a);scene.add(spike);const ruby=new THREE.Mesh(new THREE.SphereGeometry(.095,20,20),mat(0xc12cff,.35,.15,0x9b18ff));ruby.position.set(.62*Math.cos(a),2.58,.24+.62*Math.sin(a));scene.add(ruby);}
-   crystal(-3.18,-1.55,.45,.34,0x54baff);crystal(-2.85,-1.9,.55,.22,0xa34bff);crystal(3.12,-1.52,.45,.36,0x63c8ff);crystal(2.82,-1.92,.55,.2,0xc34cff);
-   const chestGroup=new THREE.Group();chestGroup.position.set(-2.82,-1.75,.5);chestGroup.scale.set(.52,.52,.52);scene.add(chestGroup);
-   const chestBody=new THREE.Mesh(new THREE.BoxGeometry(1.25,.62,.65),mat(0x6a2c31,.65,.28));chestBody.position.y=.1;chestGroup.add(chestBody);
-   const chestLid=new THREE.Mesh(new THREE.BoxGeometry(1.28,.32,.7),mat(0x9b512b,.72,.24));chestLid.position.set(0,.52,0);chestLid.rotation.z=-.16;chestGroup.add(chestLid);
-   const chestBand=new THREE.Mesh(new THREE.BoxGeometry(.16,.9,.73),gold);chestBand.position.set(0,.3,.02);chestGroup.add(chestBand);
-   const lock=new THREE.Mesh(new THREE.BoxGeometry(.2,.23,.09),pale);lock.position.set(0,.18,.39);chestGroup.add(lock);
-   for(let i=0;i<16;i++){const x=(Math.random()-.5)*6.2,y=(Math.random()-.5)*4.1;const star=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.025,8,8),new THREE.MeshBasicMaterial({color:i%2?0xf8d48c:0xc98aff}));star.position.set(x,y,-1.2);scene.add(star);}
-
-   const bar=(w,h,d,x,y,z,material=gold)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;};
-   bar(6.85,.09,.12,0,2.34,.48);bar(6.85,.09,.12,0,-2.29,.48);
-   bar(.09,4.55,.12,-3.55,.02,.48);bar(.09,4.55,.12,3.55,.02,.48);
-   const sign=new THREE.Mesh(new THREE.BoxGeometry(2.6,.42,.1),mat(0x5a2c7e,.55,.22,0x6d2fa0));sign.position.set(0,1.73,.7);scene.add(sign);
-   // Crisp vector-style marquee lettering on a high-resolution canvas.
-   const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=180;
-   const sx=signCanvas.getContext('2d');sx.fillStyle='#32134b';sx.fillRect(0,0,1024,180);
-   sx.strokeStyle='#f8d98e';sx.lineWidth=9;sx.strokeRect(8,8,1008,164);
-   sx.textAlign='center';sx.textBaseline='middle';sx.font='900 104px Arial';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=24;sx.fillText('LUCKY 777',512,94);
-   const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
-   const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
-   // Real modeled reel symbols: no emoji textures or flat symbol cards.
-   const symbolGold=mat(0xffcf69,.88,.2,0x7b3908), ruby=mat(0xd91e38,.42,.2,0x650016), rubyLight=mat(0xff5964,.3,.18,0x9d1528), diamondMat=new THREE.MeshPhysicalMaterial({color:0x55c9ff,metalness:.18,roughness:.08,transmission:.18,thickness:.8,clearcoat:1,clearcoatRoughness:.05,emissive:0x1269c9,emissiveIntensity:.32}), bellMat=mat(0xffcf42,.88,.16,0x9b5900), leafMat=mat(0x48bd55,.22,.32), rindMat=mat(0x168e50,.25,.28), fruitMat=mat(0xf33155,.18,.25);
-   const makeSeven=()=>{
-    const sh=new THREE.Shape();sh.moveTo(-.42,.48);sh.lineTo(.43,.48);sh.lineTo(.43,.32);sh.lineTo(-.04,-.48);sh.lineTo(-.27,-.48);sh.lineTo(.12,.25);sh.lineTo(-.42,.25);sh.closePath();
-    const geo=new THREE.ExtrudeGeometry(sh,{depth:.12,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.055,bevelThickness:.045});
-    const mesh=new THREE.Mesh(geo,[ruby,rubyLight]);mesh.scale.set(1.28,1.28,1);mesh.rotation.z=-.08;mesh.castShadow=true;return mesh;
-   };
-   const makeCrown=()=>{
-    const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.43,.48,.19,9),symbolGold);base.position.y=-.12;g.add(base);
-    const band=new THREE.Mesh(new THREE.TorusGeometry(.4,.055,12,48),pale);band.rotation.x=Math.PI/2;band.position.y=-.02;g.add(band);
-    for(let j=0;j<5;j++){const x=-.36+j*.18;const spike=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,5),symbolGold);spike.position.set(x,.17+((j%2)*.07),0);spike.rotation.z=(j-2)*-.12;g.add(spike);}
-    const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.14,1),diamondMat);gem.position.set(0,.04,.1);g.add(gem);return g;
-   };
-   const makeDiamond=()=>{const g=new THREE.Group();const top=new THREE.Mesh(new THREE.OctahedronGeometry(.47,1),diamondMat);top.scale.set(1.18,.9,.62);top.rotation.z=Math.PI/4;top.castShadow=true;g.add(top);const glint=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.12,.2,.27);g.add(glint);return g;};
-   const makeBell=()=>{const g=new THREE.Group();const profile=[new THREE.Vector2(.08,.42),new THREE.Vector2(.17,.34),new THREE.Vector2(.24,.12),new THREE.Vector2(.38,-.12),new THREE.Vector2(.4,-.25),new THREE.Vector2(.34,-.31),new THREE.Vector2(.08,-.31)];const bell=new THREE.Mesh(new THREE.LatheGeometry(profile,48),bellMat);bell.castShadow=true;g.add(bell);const rim=new THREE.Mesh(new THREE.TorusGeometry(.36,.055,12,48),pale);rim.position.y=-.27;g.add(rim);const clapper=new THREE.Mesh(new THREE.SphereGeometry(.09,18,18),symbolGold);clapper.position.y=-.39;g.add(clapper);const knob=new THREE.Mesh(new THREE.SphereGeometry(.105,18,18),symbolGold);knob.position.y=.43;g.add(knob);return g;};
-   const makeWatermelon=()=>{const g=new THREE.Group();const rind=new THREE.Mesh(new THREE.SphereGeometry(.43,32,24),rindMat);rind.scale.set(1.1,.78,.42);g.add(rind);const flesh=new THREE.Mesh(new THREE.SphereGeometry(.37,32,24),fruitMat);flesh.scale.set(1.08,.77,.43);flesh.position.z=.045;g.add(flesh);for(let i=0;i<5;i++){const seed=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),mat(0x35152b,.1,.4));seed.position.set((i-2)*.13,Math.sin(i*1.3)*.12,.23);g.add(seed);}return g;};
-   const makeCherries=()=>{const g=new THREE.Group();for(let i=0;i<2;i++){const berry=new THREE.Mesh(new THREE.SphereGeometry(.24,28,24),ruby);berry.position.set(i===0?-.2:.2,-.12,0);berry.scale.y=.92;berry.castShadow=true;g.add(berry);const stem=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(i===0?-.2:.2,.08,0),new THREE.Vector3(i===0?-.15:.15,.47,.02),new THREE.Vector3(0,.5,.03)),16,.025,8,false),leafMat);g.add(stem);}const leaf=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),leafMat);leaf.scale.set(1.5,.35,.5);leaf.position.set(.12,.38,0);leaf.rotation.z=-.3;g.add(leaf);return g;};
-   const symbolBuilders=[makeSeven,makeCrown,makeDiamond,makeBell,makeWatermelon,makeCherries];
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;host.appendChild(renderer.domElement);
+   scene.add(new THREE.HemisphereLight(0xe9d8ff,0x18091f,2.1));
+   const key=new THREE.DirectionalLight(0xffe3b1,4.2);key.position.set(-5,8,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+   const rimLight=new THREE.PointLight(0xb64cff,180,18);rimLight.position.set(4,2,2);scene.add(rimLight);
+   const warmLight=new THREE.PointLight(0xffb84d,145,16);warmLight.position.set(-4,-2,4);scene.add(warmLight);
+   const backLight=new THREE.PointLight(0x6724ff,190,15);backLight.position.set(0,3,-3);scene.add(backLight);
+   const M=(color,metalness=.3,roughness=.3,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.22});
+   const gold=M(0xe7ae50,.94,.19,0x6b3509),brightGold=M(0xffdf91,.9,.16,0x9c641b),darkGold=M(0x80502a,.9,.25),purple=M(0x38134f,.72,.22,0x210536),deep=M(0x160b24,.5,.26),enamel=M(0x552078,.72,.2,0x26083f);
+   const box=(parent,w,h,d,x,y,z,material,bevel=0)=>{const geo=bevel?new THREE.BoxGeometry(w,h,d,1,1,1):new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
+   const sphere=(parent,r,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;};
+   const tube=(parent,points,r,material)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,64,r,10,false),material);mesh.castShadow=true;parent.add(mesh);return mesh;};
+   // Cabinet: layered lacquered body, sculpted frame, stepped base and crown.
+   const cabinet=new THREE.Group();scene.add(cabinet);
+   box(cabinet,7.35,5.95,.82,0,.05,0,purple);
+   box(cabinet,7.08,5.68,.16,0,.05,.48,enamel);
+   box(cabinet,6.72,5.25,.12,0,-.03,.59,deep);
+   box(cabinet,6.94,.34,1.02,0,-2.92,.02,darkGold);
+   box(cabinet,6.72,.2,1.06,0,-3.12,.02,gold);
+   box(cabinet,6.4,.13,.96,0,-3.28,.02,brightGold);
+   // Art-deco side pilasters, gold fluting and corner jewels.
+   for(const side of [-1,1]){
+    box(cabinet,.42,4.95,.34,side*3.28,.02,.62,gold);
+    box(cabinet,.27,4.72,.19,side*3.28,.02,.83,enamel);
+    for(let j=0;j<7;j++)box(cabinet,.045,4.25,.035,side*3.28+(j-3)*.047,.02,.94,brightGold);
+    for(const y of [-2.05,-1.15,0,1.15,2.05]){sphere(cabinet,.095,side*3.28,y,.98,brightGold);sphere(cabinet,.045,side*3.28,y,1.055,M(0x9f49d2,.4,.15,0x7a20ad));}
+    // curled ornamental scrollwork on the outer shoulders
+    tube(cabinet,[[side*2.95,2.15,.78],[side*3.3,2.45,.8],[side*3.48,2.22,.82],[side*3.28,1.95,.83],[side*3.08,2.08,.84]],.035,brightGold);
+    tube(cabinet,[[side*2.95,-2.15,.78],[side*3.3,-2.45,.8],[side*3.48,-2.22,.82],[side*3.28,-1.95,.83],[side*3.08,-2.08,.84]],.035,brightGold);
+   }
+   // Crown canopy and layered crest.
+   box(cabinet,5.9,.62,.55,0,2.76,.68,darkGold);
+   box(cabinet,5.72,.48,.42,0,2.78,.94,enamel);
+   box(cabinet,5.5,.11,.48,0,2.48,.92,brightGold);
+   const arch=new THREE.Mesh(new THREE.TorusGeometry(1.48,.16,18,80,Math.PI),gold);arch.position.set(0,2.75,.9);arch.rotation.z=Math.PI;cabinet.add(arch);
+   const archInner=new THREE.Mesh(new THREE.TorusGeometry(1.29,.055,12,80,Math.PI),brightGold);archInner.position.set(0,2.75,1.02);archInner.rotation.z=Math.PI;cabinet.add(archInner);
+   const crest=new THREE.Group();crest.position.set(0,3.16,.95);cabinet.add(crest);
+   const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.7,.82,.2,10),brightGold);crownBase.position.y=-.08;crest.add(crownBase);
+   for(let i=0;i<7;i++){const angle=i*Math.PI*2/7;const spike=new THREE.Mesh(new THREE.ConeGeometry(.16,.55,5),gold);spike.position.set(Math.cos(angle)*.58,.2,Math.sin(angle)*.24);spike.rotation.z=-Math.cos(angle)*.25;crest.add(spike);sphere(crest,.085,Math.cos(angle)*.58,.18,Math.sin(angle)*.24, M(0xd94aff,.35,.14,0x9b20ff));}
+   const crestGem=new THREE.Mesh(new THREE.OctahedronGeometry(.25,1),new THREE.MeshPhysicalMaterial({color:0x72d9ff,metalness:.2,roughness:.08,clearcoat:1,emissive:0x1685d8,emissiveIntensity:.3}));crestGem.position.set(0,.12,.22);crest.add(crestGem);
+   // Marquee with glowing glass and engraved lettering.
+   box(cabinet,3.65,.48,.22,0,2.15,1.02,darkGold);
+   box(cabinet,3.48,.36,.13,0,2.15,1.16,M(0x321347,.5,.2,0x8b35bc));
+   const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=180;const sx=signCanvas.getContext('2d');
+   sx.fillStyle='#321047';sx.fillRect(0,0,1024,180);sx.strokeStyle='#f8d98e';sx.lineWidth=10;sx.strokeRect(8,8,1008,164);sx.textAlign='center';sx.textBaseline='middle';sx.font='900 106px Georgia';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=26;sx.fillText('LUCKY 777',512,94);
+   const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;const signFace=new THREE.Mesh(new THREE.PlaneGeometry(3.28,.31),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,2.15,1.24);cabinet.add(signFace);
+   for(let i=0;i<19;i++){const x=-2.55+i*.284;const bulb=sphere(cabinet,.047,x,2.48,1.04,M(0xffd16b,.25,.12,0xffa51c));bulb.material.emissiveIntensity=.8;}
+   // Window bezel, bevelled gold edges, glass and lower control deck.
+   box(cabinet,5.82,3.15,.18,0,.05,1.04,gold);
+   box(cabinet,5.58,2.91,.15,0,.05,1.16,deep);
+   box(cabinet,5.48,2.81,.1,0,.05,1.25,M(0x21102d,.35,.2));
+   for(const y of [1.52,-1.42])box(cabinet,5.65,.12,.24,0,y,1.29,brightGold);
+   for(const x of [-2.78,2.78])box(cabinet,.12,2.95,.24,x,.05,1.29,brightGold);
+   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.45,2.74),new THREE.MeshPhysicalMaterial({color:0xd8c7ff,transparent:true,opacity:.075,roughness:.08,metalness:.1,clearcoat:1,side:THREE.DoubleSide}));glass.position.set(0,.05,1.37);cabinet.add(glass);
+   const glare=new THREE.Mesh(new THREE.PlaneGeometry(1.15,2.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.045,side:THREE.DoubleSide}));glare.position.set(-1.9,.05,1.39);glare.rotation.z=.16;cabinet.add(glare);
+   // Symbol sculpture builders: polished, bevelled 3D objects, not emoji.
+   const ruby=M(0xd62948,.42,.18,0x69091c),rubyLight=M(0xff7181,.35,.16,0x9d1830),leaf=M(0x48b95a,.22,.3),fruit=M(0xf33b57,.18,.24),rind=M(0x188a50,.25,.26),bellMat=M(0xffc849,.9,.15,0x965100);
+   const diamondMat=new THREE.MeshPhysicalMaterial({color:0x62d6ff,metalness:.18,roughness:.055,transmission:.12,thickness:.8,clearcoat:1,clearcoatRoughness:.04,emissive:0x1269c9,emissiveIntensity:.34});
+   const builders=[
+    ()=>{const g=new THREE.Group();const sh=new THREE.Shape();sh.moveTo(-.42,.5);sh.lineTo(.48,.5);sh.lineTo(.48,.29);sh.lineTo(-.03,-.5);sh.lineTo(-.3,-.5);sh.lineTo(.15,.26);sh.lineTo(-.42,.26);sh.closePath();const geo=new THREE.ExtrudeGeometry(sh,{depth:.16,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.07,bevelThickness:.055});const m=new THREE.Mesh(geo,[ruby,rubyLight]);m.scale.set(1.25,1.25,1);m.rotation.z=-.08;m.castShadow=true;g.add(m);const edge=new THREE.Mesh(new THREE.TorusGeometry(.48,.025,8,48),brightGold);edge.position.z=-.1;g.add(edge);return g;},
+    ()=>{const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.18,10),gold);base.position.y=-.18;g.add(base);const band=new THREE.Mesh(new THREE.TorusGeometry(.43,.05,12,48),brightGold);band.rotation.x=Math.PI/2;band.position.y=-.08;g.add(band);for(let j=0;j<5;j++){const x=-.36+j*.18;const p=new THREE.Mesh(new THREE.ConeGeometry(.11,.48,5),gold);p.position.set(x,.17+(j%2)*.08,0);g.add(p);}const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.16,1),diamondMat);gem.position.set(0,.02,.13);g.add(gem);return g;},
+    ()=>{const g=new THREE.Group();const d=new THREE.Mesh(new THREE.OctahedronGeometry(.47,1),diamondMat);d.scale.set(1.18,.92,.72);d.rotation.z=Math.PI/4;g.add(d);const glint=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-.16,.23,.32);g.add(glint);return g;},
+    ()=>{const g=new THREE.Group();const profile=[new THREE.Vector2(.07,.42),new THREE.Vector2(.17,.34),new THREE.Vector2(.25,.12),new THREE.Vector2(.39,-.12),new THREE.Vector2(.4,-.25),new THREE.Vector2(.34,-.31),new THREE.Vector2(.07,-.31)];g.add(new THREE.Mesh(new THREE.LatheGeometry(profile,48),bellMat));const rim=new THREE.Mesh(new THREE.TorusGeometry(.36,.05,12,48),brightGold);rim.position.y=-.27;g.add(rim);sphere(g,.1,0,.43,0,gold);return g;},
+    ()=>{const g=new THREE.Group();const a=new THREE.Mesh(new THREE.SphereGeometry(.44,32,24),rind);a.scale.set(1.08,.78,.45);g.add(a);const b=new THREE.Mesh(new THREE.SphereGeometry(.37,32,24),fruit);b.scale.set(1.08,.78,.46);b.position.z=.045;g.add(b);for(let i=0;i<5;i++)sphere(g,.025,(i-2)*.13,Math.sin(i*1.3)*.12,.24,M(0x32132b,.1,.4));return g;},
+    ()=>{const g=new THREE.Group();for(let i=0;i<2;i++){const x=i? .2:-.2;const berry=sphere(g,.24,x,-.12,0,ruby);berry.scale.y=.92;const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(x,.08,0),new THREE.Vector3(x*.7,.47,.02),new THREE.Vector3(0,.5,.03));g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.025,8,false),gold));}const l=sphere(g,.17,.12,.38,0,leaf);l.scale.set(1.5,.35,.5);l.rotation.z=-.3;return g;}
+   ];
    const reels=[];
    for(let i=0;i<3;i++){
-    const group=new THREE.Group();group.position.set((i-1)*1.78,.03,.83);scene.add(group);
-    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));core.rotation.z=Math.PI/2;group.add(core);
-    for(let k=0;k<symbolBuilders.length;k++){
-     const angle=k*Math.PI*2/symbolBuilders.length;
-     const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.76),mat(0x35154f,.48,.3,0x180629));tile.position.set(0,.792*Math.sin(angle),.792*Math.cos(angle));tile.rotation.x=-angle;group.add(tile);
-     const frame=new THREE.Mesh(new THREE.BoxGeometry(1.31,.79,.075),symbolGold);frame.position.set(0,.792*Math.sin(angle),.77*Math.cos(angle));frame.rotation.x=-angle;group.add(frame);
-     const icon=new THREE.Group();icon.position.set(0,.792*Math.sin(angle),.88*Math.cos(angle));icon.rotation.x=-angle;icon.scale.setScalar(k===0?1.02:.82);icon.add(symbolBuilders[k]());group.add(icon);
+    const reel=new THREE.Group();reel.position.set((i-1)*1.78,.04,1.03);cabinet.add(reel);
+    const drum=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,2.82,72,1,true),M(0x271332,.72,.22));drum.rotation.z=Math.PI/2;reel.add(drum);
+    // Twelve angular positions create three complete visible symbol rows on each rotating drum.
+    for(let n=0;n<12;n++){
+     const angle=n*Math.PI/6;const symbolIndex=n%6;const y=1.02*Math.sin(angle),z=1.02*Math.cos(angle);
+     const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.91),M(0x3c2051,.58,.24));tile.position.set(0,y,z);tile.rotation.x=-angle;reel.add(tile);
+     const rim=new THREE.Mesh(new THREE.BoxGeometry(1.08,.045,.06),gold);rim.position.set(0,y-.47,z+.012);rim.rotation.x=-angle;reel.add(rim);
+     const icon=new THREE.Group();icon.position.set(0,y,z+.085);icon.rotation.x=-angle;icon.scale.setScalar(symbolIndex===0? .82:.68);icon.add(builders[symbolIndex]());reel.add(icon);
     }
-    for(const x of [-.8,.8]){
-     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.rotation.z=Math.PI/2;cap.position.x=x;group.add(cap);
-     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.rotation.y=Math.PI/2;rim.position.x=x;group.add(rim);
-    }
-    reels.push(group);
+    for(const x of [-.91,.91]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.94,.94,.09,64),gold);cap.rotation.z=Math.PI/2;cap.position.x=x;reel.add(cap);const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.055,14,80),brightGold);ring.rotation.y=Math.PI/2;ring.position.x=x;reel.add(ring);}
+    reels.push(reel);
    }
-   // Recessed viewing window, glass sheen, and the central payline.
-   bar(5.62,.08,.12,0,1.0,1.23);bar(5.62,.08,.12,0,-.94,1.23);
-   bar(.08,1.98,.12,-2.82,.03,1.23);bar(.08,1.98,.12,2.82,.03,1.23);
-   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.52,1.93),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.055,side:THREE.DoubleSide}));glass.position.set(0,.03,1.29);scene.add(glass);
-   const payline=new THREE.Mesh(new THREE.BoxGeometry(5.55,.025,.035),new THREE.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.9}));payline.position.set(0,.03,1.31);scene.add(payline);
-   // Side control lights and lower payout panel.
-   for(let i=0;i<7;i++){const led=new THREE.Mesh(new THREE.SphereGeometry(.055,16,16),new THREE.MeshStandardMaterial({color:i%2?0xd69aff:0xffd16e,emissive:i%2?0x8a37d0:0xb36a13,emissiveIntensity:1.6}));led.position.set(-3.32+i*1.11,-1.88,.58);scene.add(led);}
-   const control=bar(3.8,.48,.16,0,-1.63,.66,mat(0x28153c,.6,.3));
-   for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.1,32),i===1?gold:mat(0x9a5ac2,.7,.25));button.position.set(-.85+i*.85,-1.62,.79);scene.add(button);}
+   // Side jewel clusters, coin-like rivets, carved base and lever.
+   const crystal=(x,y,z,size,color)=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(size,1),new THREE.MeshPhysicalMaterial({color,metalness:.2,roughness:.07,transmission:.12,thickness:.5,clearcoat:1,emissive:color,emissiveIntensity:.18}));m.position.set(x,y,z);m.rotation.set(.3+x,.5+y,.2);m.castShadow=true;cabinet.add(m);return m;};
+   crystal(-3.05,-2.25,1.0,.31,0x58caff);crystal(-2.82,-2.45,1.02,.2,0xb44aff);crystal(3.05,-2.25,1,.31,0x58caff);crystal(2.82,-2.45,1.02,.2,0xb44aff);
+   // Jewel-studded payout fascia and control console.
+   box(cabinet,5.7,.52,.42,0,-1.91,.95,darkGold);box(cabinet,5.48,.36,.34,0,-1.91,1.16,enamel);
+   for(let i=0;i<11;i++){const x=-2.35+i*.47;sphere(cabinet,.045,x,-1.91,1.36,i%2?brightGold:M(0xc45cff,.35,.15,0x8b22cf));}
+   box(cabinet,3.5,.47,.5,0,-2.53,.8,purple);box(cabinet,3.35,.1,.53,0,-2.79,.83,gold);
+   for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.13,32),i===1?brightGold:M(0x9b50cf,.75,.2));b.position.set((i-1)*.82,-2.47,1.12);cabinet.add(b);sphere(cabinet,.08,(i-1)*.82,-2.38,1.12,brightGold);}
+   // A small side lever with a ruby grip.
+   const lever=new THREE.Group();lever.position.set(3.12,-1.05,.9);cabinet.add(lever);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.92,20),brightGold);shaft.rotation.z=-.3;shaft.position.y=.32;lever.add(shaft);sphere(lever,.2,.18,.78,.0,ruby);
+   // Ambient treasure-room dressing behind the machine.
+   const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),M(0x241033,.5,.38));floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.38,-1.4);scene.add(floor);
+   for(let i=0;i<24;i++){const x=(Math.random()-.5)*10,y=(Math.random()-.5)*7;const particle=sphere(scene,.018+Math.random()*.028,x,y,-1.8,M(i%2?0xd58cff:0xffd889,.2,.2,i%2?0x9c36cf:0x9e6b20));particle.userData.phase=Math.random()*6.28;}
+   // Camera-ready framing and soft animation.
    const resize=()=>{if(disposed||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
    observer=new ResizeObserver(resize);observer.observe(host);resize();
-   const clock=new THREE.Clock();
-   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.x=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
-   spinRef.current={reels,renderer,spinning:false};render();
+   const clock=new THREE.Clock();const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning){reels.forEach((r,i)=>{r.rotation.x=Math.sin(t*.48+i*1.4)*.004;});}renderer.render(scene,camera);};spinRef.current={reels,renderer,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);}
   return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
