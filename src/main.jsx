@@ -16,7 +16,7 @@ const Icon=({type})=>{
  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{p[type]}</svg>;
 };
 
-function Slots3D({onStart,onFinish}){
+function Slots3D({onStart,onFinish,onRefund,onError}){
  const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
@@ -50,8 +50,8 @@ function Slots3D({onStart,onFinish}){
    sx.textAlign='center';sx.textBaseline='middle';sx.font='900 104px Arial';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=24;sx.fillText('LUCKY 777',512,94);
    const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
-   // Six symbol panels are mounted around each 3D reel. The same
-   // symbol index drives the visible stop position and the payout calculation.
+   // Slot drums use a horizontal X axis. Symbols are arranged around
+   // the Y/Z circumference and the whole drum rotates around X.
    const symbols=['7','♦','★','♣','●','BAR'];
    const colors=['#ffe08b','#ff8db7','#8de5ff','#a6f08d','#f8c5ff','#ffd16a'];
    const symbolTextures=symbols.map((symbol,index)=>{
@@ -69,15 +69,19 @@ function Slots3D({onStart,onFinish}){
    const reels=[];
    for(let i=0;i<3;i++){
     const group=new THREE.Group();group.position.set((i-1)*1.78,.03,.83);scene.add(group);
-    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));group.add(core);
+    const core=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,96,1,true),mat(0x352044,.62,.28));
+    core.rotation.z=Math.PI/2;group.add(core);
     for(let k=0;k<symbols.length;k++){
      const angle=k*Math.PI*2/symbols.length;
-     const panel=new THREE.Mesh(new THREE.PlaneGeometry(.76,1.28),new THREE.MeshStandardMaterial({map:symbolTextures[k],metalness:.18,roughness:.27,side:THREE.DoubleSide}));
-     panel.position.set(.792*Math.sin(angle),0,.792*Math.cos(angle));panel.rotation.y=angle;group.add(panel);
+     const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.28,.76),new THREE.MeshStandardMaterial({map:symbolTextures[k],metalness:.18,roughness:.27,side:THREE.DoubleSide}));
+     panel.position.set(0,.792*Math.sin(angle),.792*Math.cos(angle));
+     panel.rotation.x=-angle;group.add(panel);
     }
-    for(const y of [-.8,.8]){
-     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.position.y=y;group.add(cap);
-     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.rotation.x=Math.PI/2;rim.position.y=y;group.add(rim);
+    for(const x of [-.8,.8]){
+     const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);
+     cap.rotation.z=Math.PI/2;cap.position.x=x;group.add(cap);
+     const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);
+     rim.rotation.y=Math.PI/2;rim.position.x=x;group.add(rim);
     }
     reels.push(group);
    }
@@ -93,7 +97,7 @@ function Slots3D({onStart,onFinish}){
    const resize=()=>{if(disposed||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
    observer=new ResizeObserver(resize);observer.observe(host);resize();
    const clock=new THREE.Clock();
-   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.y=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
+   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.x=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
    spinRef.current={reels,renderer,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);}
   return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
@@ -110,37 +114,71 @@ function Slots3D({onStart,onFinish}){
   if(counts[2]===2)return {multiplier:1.2,label:'ПАРА ЗВЁЗД'};
   return {multiplier:0,label:'БЕЗ ВЫИГРЫША'};
  };
- const spin=()=>{
+ const hex=bytes=>Array.from(new Uint8Array(bytes)).map(v=>v.toString(16).padStart(2,'0')).join('');
+ const verifyFairResult=async(serverSeed,clientSeed,nonce,expectedHash)=>{
+  const enc=new TextEncoder();
+  const hash=await crypto.subtle.digest('SHA-256',enc.encode(serverSeed));
+  if(hex(hash)!==expectedHash)return false;
+  const key=await crypto.subtle.importKey('raw',enc.encode(serverSeed),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const indexes=[];
+  for(let reel=0;reel<3;reel++){
+   let counter=0,value;
+   do{
+    const msg=enc.encode(clientSeed+':'+nonce+':'+reel+':'+counter);
+    const digest=await crypto.subtle.sign('HMAC',key,msg);
+    value=new DataView(digest).getUint32(0,false);counter++;
+   }while(value>=4294967292);
+   indexes.push(value%6);
+  }
+  return indexes;
+ };
+ const spin=async()=>{
   const game=spinRef.current;if(busy||!game)return;
   if(onStart?.(bet)===false)return;
   setBusy(true);game.spinning=true;
-  // A fresh independent random stop is drawn for every reel on every spin.
-  // These exact indexes control both the animation and the payout.
-  const indexes=Array.from({length:3},()=>Math.floor(Math.random()*symbols.length));
-  const reels=game.reels,starts=reels.map(r=>r.rotation.y);
-  const duration=4900,start=performance.now(),extraTurns=[7,9,11];
-  const targets=indexes.map(index=>-index*Math.PI*2/symbols.length);
-  const deltas=targets.map((target,i)=>((target-starts[i])%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+extraTurns[i]*Math.PI*2);
-  const tick=now=>{
-   const p=Math.min(1,(now-start)/duration);
-   reels.forEach((r,i)=>{const delay=i*.17;const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));const eased=1-Math.pow(1-q,5);r.rotation.y=starts[i]+deltas[i]*eased;});
-   if(p<1)requestAnimationFrame(tick);
-   else{
-    reels.forEach((r,i)=>{r.rotation.y=targets[i];});
-    game.spinning=false;setBusy(false);
-    const result=calculatePayout(indexes),combo=indexes.map(index=>symbols[index]);
-    const win=Math.floor(bet*result.multiplier);
-    setLastResult({combo,win,multiplier:result.multiplier,label:result.label});
-    onFinish?.(bet,win,result.multiplier,combo,result);
-   }
-  };requestAnimationFrame(tick);
+  try{
+   let clientSeed=localStorage.getItem('lucky_slots_client_seed');
+   if(!clientSeed){const bytes=crypto.getRandomValues(new Uint8Array(24));clientSeed=hex(bytes);localStorage.setItem('lucky_slots_client_seed',clientSeed);}
+   const nonce=Number(localStorage.getItem('lucky_slots_nonce')||'0')+1;
+   localStorage.setItem('lucky_slots_nonce',String(nonce));
+   const post=async body=>{
+    const response=await fetch('/api/slots/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка проверки розыгрыша');return data;
+   };
+   const prepared=await post({action:'prepare',clientSeed,nonce});
+   setLastResult({pending:true,commit:prepared.serverSeedHash,clientSeed,nonce});
+   const proof=await post({action:'resolve',ticket:prepared.ticket});
+   const verified=await verifyFairResult(proof.serverSeed,clientSeed,nonce,prepared.serverSeedHash);
+   if(!Array.isArray(verified)||verified.some((v,i)=>v!==proof.indexes[i]))throw new Error('Проверка честности не пройдена');
+   const indexes=proof.indexes,reels=game.reels,starts=reels.map(r=>r.rotation.x);
+   const duration=4900,start=performance.now(),extraTurns=[7,9,11];
+   const targets=indexes.map(index=>-index*Math.PI*2/symbols.length);
+   const deltas=targets.map((target,i)=>((target-starts[i])%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+extraTurns[i]*Math.PI*2);
+   await new Promise(resolve=>{
+    const tick=now=>{
+     const p=Math.min(1,(now-start)/duration);
+     reels.forEach((r,i)=>{const delay=i*.17;const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));const eased=1-Math.pow(1-q,5);r.rotation.x=starts[i]+deltas[i]*eased;});
+     if(p<1)requestAnimationFrame(tick);
+     else{reels.forEach((r,i)=>{r.rotation.x=targets[i];});resolve();}
+    };requestAnimationFrame(tick);
+   });
+   const result=calculatePayout(indexes),combo=indexes.map(index=>symbols[index]);
+   const win=Math.floor(bet*result.multiplier);
+   game.spinning=false;setBusy(false);
+   setLastResult({combo,win,multiplier:result.multiplier,label:result.label,commit:prepared.serverSeedHash,serverSeed:proof.serverSeed,clientSeed,nonce,verified:true});
+   onFinish?.(bet,win,result.multiplier,combo,{...result,proof});
+  }catch(error){
+   console.error('Slot spin failed',error);game.spinning=false;setBusy(false);onRefund?.(bet);
+   setLastResult(null);onError?.(error.message||'Не удалось завершить розыгрыш');
+  }
  };
  return <div className="slots3d-wrap">
   <div className="slots3d-stage" ref={mountRef}/>
   <div className="slots3d-caption">ТРИ БАРАБАНА · ЛИНИЯ ВЫИГРЫША</div>
   <div className="bet-panel"><div className="bet-heading"><b>РАЗМЕР СТАВКИ</b><span>Выбери сумму перед вращением</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
   <button className="gold-button slots3d-button" disabled={busy} onClick={spin}>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`КРУТИТЬ ЗА ${bet} ⭐`}</button>
-  {lastResult&&<div className="slots-result"><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
+  {lastResult?.pending&&<div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША</b><small>Хеш до вращения: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small><span>Результат фиксируется сервером…</span></div>}
+  {lastResult?.verified&&<><div className="slots-result"><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div><div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША <i>✓ ПОДТВЕРЖДЕНО</i></b><small>Server seed: {lastResult.serverSeed}</small><small>SHA-256: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small></div></>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
  </div>;
 }
 function App(){
@@ -158,7 +196,7 @@ function App(){
  {page==='wheel'&&<><Header back/><h1 className="page-title">Колесо фортуны</h1><div className={'wheel '+(spinning?'spinning':'')}><span>⭐</span><span>🎁</span><span>💎</span><span>🪙</span><span>🎉</span><span>🌟</span><b>➤</b></div><button className="gold-button spin-btn" disabled={spinning} onClick={spin}>{spinning?'КРУТИМ...':'КРУТИТЬ ЗА 100 ⭐'}</button>{prize&&<p className="win-message">Твой приз: {prize}</p>}</>}
  {page==='cases'&&<><Header back/><h1 className="page-title">Кейсы и призы</h1><div className="case-feature"><span>🎁</span><div><b>Премиум кейс</b><small>Подарки и кристаллы</small><button className="gold-button" onClick={()=>{if(balance<300){setNotice('Недостаточно звёзд');return;}setBalance(v=>v-300);setOpened(true);setNotice('Кейс открыт!');}}>ОТКРЫТЬ · 300 ⭐</button></div></div>{opened&&<p className="win-message">Новый подарок в коллекции!</p>}</>}
  {page==='games'&&<><Header back/><h1 className="page-title">Игры</h1><section className="games-grid">{games.map(g=><Card key={g.id} g={g}/>)}</section></>}
- {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier,combo,result)=>{setBalance(v=>v+win);setNotice(win?('Выпало '+combo.join(' ')+' · выигрыш '+win+' ⭐ · x'+multiplier):('Выпало '+combo.join(' ')+' · без выигрыша'));}}/></>}
+ {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier,combo,result)=>{setBalance(v=>v+win);setNotice(win?('Выпало '+combo.join(' ')+' · выигрыш '+win+' ⭐ · x'+multiplier):('Выпало '+combo.join(' ')+' · без выигрыша'));}} onRefund={(bet)=>setBalance(v=>v+bet)} onError={(message)=>setNotice(message)}/></>}
  {page==='tasks'&&<><Header back/><h1 className="page-title">Задания</h1><button className="task-card" onClick={()=>{if(!task){setTask(true);setBalance(v=>v+100);}setNotice(task?'Задание уже выполнено':'+100 ⭐ начислено');}}>Подпишись на новости <b>{task?'✓':'+100 ⭐'}</b></button></>}
  {page==='referrals'&&<><Header back/><h1 className="page-title">Рефералы</h1><div className="case-feature"><span>👥</span><div><b>Приглашай друзей</b><small>Получай бонусы</small><button className="gold-button" onClick={()=>setNotice('Ссылка-приглашение скоро появится')}>ПРИГЛАСИТЬ</button></div></div></>}
  {page==='profile'&&<><Header back/><div className="profile"><span>♛</span><h2>Профиль</h2><small>Lucky Room</small><b>⭐ {balance.toLocaleString('ru-RU')}</b></div><button className="task-card" onClick={()=>go('cases')}>Мои призы　›</button></>}
