@@ -17,6 +17,7 @@ const Icon=({type})=>{
 };
 
 function Slots3D({onStart,onFinish,onRefund,onError}){
+ const symbols=['7','♦','★','♣','●','BAR'];
  const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
@@ -52,7 +53,6 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
    // Slot drums use a horizontal X axis. Symbols are arranged around
    // the Y/Z circumference and the whole drum rotates around X.
-   const symbols=['7','♦','★','♣','●','BAR'];
    const colors=['#ffe08b','#ff8db7','#8de5ff','#a6f08d','#f8c5ff','#ffd16a'];
    const symbolTextures=symbols.map((symbol,index)=>{
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
