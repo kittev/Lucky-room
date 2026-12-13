@@ -241,3 +241,36 @@
 .slots-result-symbols span{min-width:42px;padding:7px 10px;border:1px solid #d9b978;border-radius:9px;background:linear-gradient(145deg,#614077,#2a193c);color:#ffe39a;font-size:24px;font-weight:1000;text-shadow:0 0 12px #ffd16e77}
 .slots-result>b{color:#ffdfa0;font-size:12px;letter-spacing:.5px}
 .slots-result>small{color:#e9d4fa;font-size:11px;font-weight:800}
+
+
+/* Lucky Room slot room — bespoke premium game presentation */
+.slots3d-wrap{padding:12px 11px 18px;border-color:#98704a;background:radial-gradient(ellipse at 50% 15%,#54316c 0%,#2a193e 48%,#170e25 100%);box-shadow:inset 0 1px #fff3,0 14px 32px #08031399}
+.slots-promo-line{display:flex;align-items:center;gap:7px;padding:1px 3px 10px;color:#c9b6d8;font-size:8px;font-weight:900;letter-spacing:1.25px}
+.slots-live-dot{width:6px;height:6px;border-radius:50%;background:#a6efbb;box-shadow:0 0 8px #7affac}
+.slots-promo-line>b{margin-left:auto;padding:5px 8px;border:1px solid #a98550;border-radius:8px;background:#3b2945;color:#ffdf9b;font-size:8px;letter-spacing:.7px}
+.slots-machine-heading{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;margin-bottom:9px;border:1px solid #a77b4a;border-radius:15px;background:linear-gradient(110deg,#4b2a60,#2c1a3e 68%,#4a2b48);box-shadow:inset 0 1px #fff3,0 5px 14px #08031355}
+.slots-machine-heading>div:first-child{display:flex;flex-direction:column;gap:3px}
+.slots-machine-heading span{font-size:8px;color:#d9c3a3;font-weight:900;letter-spacing:1.8px}
+.slots-machine-heading strong{font-size:23px;line-height:1;font-weight:1000;letter-spacing:1px;color:#fff0d0;text-shadow:0 2px 9px #ffcf7655}
+.slots-machine-heading strong i{font-style:normal;color:#ffcf75}
+.slots-jackpot{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.slots-jackpot small{font-size:7px;color:#cbb4d7;letter-spacing:1px}
+.slots-jackpot b{font-size:25px;color:#ffdc91;text-shadow:0 0 12px #ffbf5555}
+.slots3d-stage{height:320px;border:1px solid #a77b4a;background:radial-gradient(ellipse at 50% 52%,#68417d 0%,#2b193d 68%,#170d24 100%);box-shadow:inset 0 0 28px #f3c77b18,0 5px 16px #09031377}
+.slots3d-caption{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 12px;color:#e9d7bd;font-size:8px;letter-spacing:1.2px}
+.slots3d-caption span{width:18px;height:1px;background:linear-gradient(90deg,transparent,#cba66b)}
+.slots-paytable{padding:11px 10px 9px;margin-bottom:11px;border:1px solid #6d527d;border-radius:15px;background:linear-gradient(145deg,#30203f,#21152f);box-shadow:inset 0 1px #fff1}
+.slots-paytable-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;color:#f5d99e;font-size:9px;font-weight:1000;letter-spacing:1px}
+.slots-paytable-title small{font-size:8px;color:#b9a6c8;font-weight:600;letter-spacing:0}
+.slots-paytable-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.slots-paytable-grid>div{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 2px;border:1px solid #634c73;border-radius:9px;background:linear-gradient(160deg,#49305c,#291a3b)}
+.slots-paytable-grid b{min-height:23px;display:grid;place-items:center;color:#ffe2a0;font-size:18px;text-shadow:0 0 9px #ffcd7055}
+.slots-paytable-grid>div:last-child b{font-size:10px}
+.slots-paytable-grid span{color:#f1d39a;font-size:9px;font-weight:1000}
+.slots-paytable>p{margin:8px 0 0;text-align:center;color:#bcaaca;font-size:8px;line-height:1.4}
+.bet-panel{border-color:#80618f;background:linear-gradient(145deg,#382448,#211530)}
+.bet-heading b{color:#ffe0a0}
+.slots3d-button{display:flex;align-items:center;justify-content:center;gap:13px;min-height:58px;border-radius:16px;border-color:#fff0b1;background:linear-gradient(180deg,#ffe8a5 0%,#f8c45d 42%,#df8b2d 100%);box-shadow:inset 0 2px 2px #fff,0 5px 0 #98531f,0 9px 19px #f6a43d44;color:#512c26;font-size:13px;font-weight:1000;letter-spacing:1px}
+.slots-spin-icon{font-size:16px;color:#a45d28;text-shadow:0 1px #fff9}
+.slots3d-button:active{transform:translateY(2px);box-shadow:inset 0 2px 2px #fff,0 3px 0 #98531f,0 6px 12px #f6a43d33}
+@media(max-width:370px){.slots3d-stage{height:278px}.slots-machine-heading strong{font-size:20px}.slots-paytable{padding:9px 7px}.slots-paytable-grid{gap:3px}.slots-paytable-grid>div{padding:6px 1px}}
