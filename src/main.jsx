@@ -42,26 +42,26 @@ function Slots3D({onStart,onFinish}){
    inner.position.set(0,.15,.39);scene.add(inner);
    const symbols=['7️⃣','🍒','💎','⭐','🔔','🍀'];
    function reelTexture(offset){
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
+    const canvas=document.createElement('canvas');canvas.width=768;canvas.height=512;
     const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,512,0);grad.addColorStop(0,'#f5d88a');grad.addColorStop(.18,'#fff4ce');grad.addColorStop(.5,'#d9a94d');grad.addColorStop(.82,'#fff0c0');grad.addColorStop(1,'#a96a25');
-    ctx.fillStyle=grad;ctx.fillRect(0,0,512,768);
+    const grad=ctx.createLinearGradient(0,0,768,0);grad.addColorStop(0,'#f5d88a');grad.addColorStop(.18,'#fff4ce');grad.addColorStop(.5,'#d9a94d');grad.addColorStop(.82,'#fff0c0');grad.addColorStop(1,'#a96a25');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,768,512);
     for(let i=0;i<6;i++){
-     const y=i*128;ctx.fillStyle=i%2?'#2b1742':'#38204f';ctx.fillRect(12,y+5,488,118);
-     ctx.font='bold 82px Apple Color Emoji, Segoe UI Emoji, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[(i+offset)%symbols.length],256,y+64);
-     ctx.strokeStyle='#f7d889';ctx.lineWidth=5;ctx.strokeRect(13,y+6,486,116);
+     const x=i*128;ctx.fillStyle=i%2?'#2b1742':'#38204f';ctx.fillRect(x+5,12,118,488);
+     ctx.font='bold 76px Apple Color Emoji, Segoe UI Emoji, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[(i+offset)%symbols.length],x+64,256);
+     ctx.strokeStyle='#f7d889';ctx.lineWidth=5;ctx.strokeRect(x+6,13,116,486);
     }
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;return tex;
    }
    const reels=[];
    for(let i=0;i<3;i++){
     const group=new THREE.Group();group.position.set((i-1)*1.72,.15,.72);scene.add(group);
-    const body=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,2.82,64,1,true),new THREE.MeshStandardMaterial({map:reelTexture(i),metalness:.22,roughness:.3,side:THREE.DoubleSide}));
-    body.rotation.z=Math.PI/2;group.add(body);
+    const body=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,64,1,true),new THREE.MeshStandardMaterial({map:reelTexture(i),metalness:.22,roughness:.3,side:THREE.DoubleSide}));
+    body.rotation.x=Math.PI/2;group.add(body);
     const capMat=new THREE.MeshStandardMaterial({color:0xf2c76d,metalness:.85,roughness:.2});
-    for(const x of [-.88,.88]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.08,48),capMat);cap.rotation.z=Math.PI/2;cap.position.x=x;group.add(cap);}
+    for(const z of [-.82,.82]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.08,48),capMat);cap.rotation.x=Math.PI/2;cap.position.z=z;group.add(cap);}
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.045,12,64),new THREE.MeshStandardMaterial({color:0xffdf91,metalness:.8,roughness:.2,emissive:0x6d3c12,emissiveIntensity:.2}));
-    ring.position.x=-.9;ring.rotation.y=Math.PI/2;group.add(ring);
+    ring.position.z=-.82;group.add(ring);
     reels.push(group);
    }
    const topTrim=new THREE.Mesh(new THREE.BoxGeometry(6.15,.12,.16),new THREE.MeshStandardMaterial({color:0xffd77d,metalness:.85,roughness:.22}));topTrim.position.set(0,2.28,.72);scene.add(topTrim);
@@ -69,7 +69,7 @@ function Slots3D({onStart,onFinish}){
    const resize=()=>{if(!host||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
    resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
    const clock=new THREE.Clock();
-   const render=()=>{raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current)reels.forEach((r,i)=>{r.rotation.x=Math.sin(t*.45+i)*.025;});renderer.render(scene,camera);};
+   const render=()=>{raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current)reels.forEach((r,i)=>{r.rotation.z=Math.sin(t*.45+i)*.025;});renderer.render(scene,camera);};
    render();
    spinRef.current={reels,renderer};
   }catch(err){console.error('3D slots init failed',err);}
@@ -80,7 +80,7 @@ function Slots3D({onStart,onFinish}){
   if(onStart?.()===false)return;
   setBusy(true);
   const reels=spinRef.current.reels;
-  const starts=reels.map(r=>r.rotation.x);
+  const starts=reels.map(r=>r.rotation.z);
   const turns=[Math.PI*14,Math.PI*17,Math.PI*20];
   const duration=4300,start=performance.now();
   const tick=now=>{
@@ -89,7 +89,7 @@ function Slots3D({onStart,onFinish}){
     const delay=i*.13;
     const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));
     const eased=1-Math.pow(1-q,4);
-    r.rotation.x=starts[i]+turns[i]*eased;
+    r.rotation.z=starts[i]+turns[i]*eased;
    });
    if(p<1)requestAnimationFrame(tick);
    else{setBusy(false);onFinish?.();}
