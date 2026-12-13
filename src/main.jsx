@@ -18,13 +18,13 @@ const Icon=({type})=>{
 
 function Slots3D({onStart,onFinish,onRefund,onError}){
  const symbols=['7','👑','💎','🔔','🍉','🍒'];
- const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
+ const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null), [paytableOpen,setPaytableOpen]=useState(false);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
   let renderer,scene,camera,raf,observer,disposed=false;
   try{
    scene=new THREE.Scene();scene.background=new THREE.Color(0x1b0734);
-   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(0,.18,10.4);camera.lookAt(0,.05,0);
+   camera=new THREE.PerspectiveCamera(38,1,.1,100);camera.position.set(0,.12,11.8);camera.lookAt(0,.02,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
    renderer.setSize(host.clientWidth,host.clientHeight);
@@ -190,11 +190,16 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   }
  };
  return <div className="slots3d-wrap">
-  <div className="slots-promo-line"><span className="slots-live-dot"/> LUCKY ROOM ORIGINAL <b>MAX WIN ×100</b></div>
-  <div className="slots-machine-heading"><div><span>ЗОЛОТАЯ КОЛЛЕКЦИЯ</span><strong>LUCKY <i>777</i></strong></div><div className="slots-jackpot"><small>ТОП ВЫПЛАТА</small><b>×100</b></div></div>
   <div className="slots3d-stage" ref={mountRef}/>
-  <div className="slots3d-caption"><span/> ТРИ БАРАБАНА <span/> ОДНА ЛИНИЯ <span/></div>
-  <div className="slots-paytable"><div className="slots-paytable-title">ТАБЛИЦА ВЫПЛАТ <small>3 одинаковых символа</small></div><div className="slots-paytable-grid"><div><b>7</b><span>×100</span></div><div><b>👑</b><span>×50</span></div><div><b>💎</b><span>×25</span></div><div><b>🔔</b><span>×15</span></div><div><b>🍉</b><span>×10</span></div><div><b>🍒</b><span>×5</span></div></div><p>Пара семёрок ×2 · пара бриллиантов ×1.5 · пара корон ×1.2</p></div>
+  <button className={'slots-paytable-toggle '+(paytableOpen?'open':'')} onClick={()=>setPaytableOpen(v=>!v)} aria-expanded={paytableOpen}>
+   <span><b>Таблица выплат</b><small>Символы и множители</small></span><i>{paytableOpen?'−':'＋'}</i>
+  </button>
+  {paytableOpen&&<div className="slots-paytable slots-paytable-expanded">
+   <div className="slots-paytable-title">ВЫПЛАТЫ ЗА ТРИ ОДИНАКОВЫХ СИМВОЛА</div>
+   <div className="slots-paytable-grid"><div><b>7 7 7</b><span>×100</span></div><div><b>👑 👑 👑</b><span>×50</span></div><div><b>💎 💎 💎</b><span>×25</span></div><div><b>🔔 🔔 🔔</b><span>×15</span></div><div><b>🍉 🍉 🍉</b><span>×10</span></div><div><b>🍒 🍒 🍒</b><span>×5</span></div></div>
+   <p>Пара семёрок ×2 · пара бриллиантов ×1.5 · пара корон ×1.2</p>
+   <p>Три Scatter запускают бонусные бесплатные вращения.</p>
+  </div>}
   <div className="bet-panel"><div className="bet-heading"><b>ТВОЯ СТАВКА</b><span>Выбери размер вращения</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
   <button className="gold-button slots3d-button" disabled={busy} onClick={spin}><span className="slots-spin-icon">✦</span>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`ВРАЩАТЬ · ${bet} ⭐`}<span className="slots-spin-icon">✦</span></button>
   {lastResult?.pending&&<div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША</b><small>Хеш до вращения: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small><span>Результат фиксируется сервером…</span></div>}
@@ -216,7 +221,7 @@ function App(){
  {page==='wheel'&&<><Header back/><h1 className="page-title">Колесо фортуны</h1><div className={'wheel '+(spinning?'spinning':'')}><span>⭐</span><span>🎁</span><span>💎</span><span>🪙</span><span>🎉</span><span>🌟</span><b>➤</b></div><button className="gold-button spin-btn" disabled={spinning} onClick={spin}>{spinning?'КРУТИМ...':'КРУТИТЬ ЗА 100 ⭐'}</button>{prize&&<p className="win-message">Твой приз: {prize}</p>}</>}
  {page==='cases'&&<><Header back/><h1 className="page-title">Кейсы и призы</h1><div className="case-feature"><span>🎁</span><div><b>Премиум кейс</b><small>Подарки и кристаллы</small><button className="gold-button" onClick={()=>{if(balance<300){setNotice('Недостаточно звёзд');return;}setBalance(v=>v-300);setOpened(true);setNotice('Кейс открыт!');}}>ОТКРЫТЬ · 300 ⭐</button></div></div>{opened&&<p className="win-message">Новый подарок в коллекции!</p>}</>}
  {page==='games'&&<><Header back/><h1 className="page-title">Игры</h1><section className="games-grid">{games.map(g=><Card key={g.id} g={g}/>)}</section></>}
- {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier,combo,result)=>{setBalance(v=>v+win);setNotice(win?('Выпало '+combo.join(' ')+' · выигрыш '+win+' ⭐ · x'+multiplier):('Выпало '+combo.join(' ')+' · без выигрыша'));}} onRefund={(bet)=>setBalance(v=>v+bet)} onError={(message)=>setNotice(message)}/></>}
+ {page==='slots'&&<><Header back/><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier,combo,result)=>{setBalance(v=>v+win);setNotice(win?('Выпало '+combo.join(' ')+' · выигрыш '+win+' ⭐ · x'+multiplier):('Выпало '+combo.join(' ')+' · без выигрыша'));}} onRefund={(bet)=>setBalance(v=>v+bet)} onError={(message)=>setNotice(message)}/></>}
  {page==='tasks'&&<><Header back/><h1 className="page-title">Задания</h1><button className="task-card" onClick={()=>{if(!task){setTask(true);setBalance(v=>v+100);}setNotice(task?'Задание уже выполнено':'+100 ⭐ начислено');}}>Подпишись на новости <b>{task?'✓':'+100 ⭐'}</b></button></>}
  {page==='referrals'&&<><Header back/><h1 className="page-title">Рефералы</h1><div className="case-feature"><span>👥</span><div><b>Приглашай друзей</b><small>Получай бонусы</small><button className="gold-button" onClick={()=>setNotice('Ссылка-приглашение скоро появится')}>ПРИГЛАСИТЬ</button></div></div></>}
  {page==='profile'&&<><Header back/><div className="profile"><span>♛</span><h2>Профиль</h2><small>Lucky Room</small><b>⭐ {balance.toLocaleString('ru-RU')}</b></div><button className="task-card" onClick={()=>go('cases')}>Мои призы　›</button></>}
