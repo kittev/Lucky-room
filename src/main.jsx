@@ -17,88 +17,105 @@ const Icon=({type})=>{
 };
 
 function Slots3D({onStart,onFinish}){
- const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false);
+ const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
-  let renderer,scene,camera,raf,resizeObserver;
+  let renderer,scene,camera,raf,observer,disposed=false;
   try{
-   scene=new THREE.Scene();
-   scene.background=new THREE.Color(0x1d1030);
-   camera=new THREE.PerspectiveCamera(34,1,.1,100);
-   camera.position.set(0,1.25,8.8);
-   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));
+   scene=new THREE.Scene();scene.background=new THREE.Color(0x160b27);
+   camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,.15,11.4);camera.lookAt(0,.05,0);
+   renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
    renderer.setSize(host.clientWidth,host.clientHeight);
-   renderer.shadowMap.enabled=true;
-   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-   renderer.outputColorSpace=THREE.SRGBColorSpace;
+   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
    host.appendChild(renderer.domElement);
-   scene.add(new THREE.AmbientLight(0xffffff,1.25));
-   const key=new THREE.PointLight(0xffd38a,65,18);key.position.set(-3,5,5);scene.add(key);
-   const violet=new THREE.PointLight(0xa85cff,38,15);violet.position.set(3,-1,3);scene.add(violet);
-   const frame=new THREE.Mesh(new THREE.BoxGeometry(6.4,4.2,.65),new THREE.MeshStandardMaterial({color:0x542a79,metalness:.72,roughness:.25}));
-   frame.position.y=.15;scene.add(frame);
-   const inner=new THREE.Mesh(new THREE.BoxGeometry(5.55,3.35,.18),new THREE.MeshStandardMaterial({color:0x160d24,metalness:.25,roughness:.4}));
-   inner.position.set(0,.15,.39);scene.add(inner);
-   const symbols=['7️⃣','🍒','💎','⭐','🔔','🍀'];
-   function reelTexture(offset){
-    const canvas=document.createElement('canvas');canvas.width=768;canvas.height=512;
+   scene.add(new THREE.HemisphereLight(0xe9d5ff,0x16091f,2.1));
+   const key=new THREE.DirectionalLight(0xffe0a0,3.4);key.position.set(-4,6,7);key.castShadow=true;scene.add(key);
+   const fill=new THREE.PointLight(0xb56aff,95,18);fill.position.set(4,1,4);scene.add(fill);
+   const warm=new THREE.PointLight(0xffc45c,70,15);warm.position.set(-4,-2,3);scene.add(warm);
+   const mat=(color,metalness=.25,roughness=.35,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.25});
+   const cabinet=new THREE.Mesh(new THREE.BoxGeometry(7.15,4.65,.72),mat(0x45205f,.82,.24));cabinet.position.y=.02;cabinet.castShadow=true;cabinet.receiveShadow=true;scene.add(cabinet);
+   const inset=new THREE.Mesh(new THREE.BoxGeometry(6.62,4.1,.16),mat(0x170d25,.35,.35));inset.position.set(0,.02,.43);scene.add(inset);
+   const header=new THREE.Mesh(new THREE.BoxGeometry(6.45,.66,.18),mat(0x29143f,.65,.25));header.position.set(0,1.73,.57);scene.add(header);
+   const gold=mat(0xffd47a,.9,.18,0x7a4510), pale=mat(0xffe6aa,.8,.22);
+   const bar=(w,h,d,x,y,z,material=gold)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;};
+   bar(6.85,.09,.12,0,2.34,.48);bar(6.85,.09,.12,0,-2.29,.48);
+   bar(.09,4.55,.12,-3.55,.02,.48);bar(.09,4.55,.12,3.55,.02,.48);
+   const sign=new THREE.Mesh(new THREE.BoxGeometry(2.6,.42,.1),mat(0x5a2c7e,.55,.22,0x6d2fa0));sign.position.set(0,1.73,.7);scene.add(sign);
+   // Crisp vector-style marquee lettering on a high-resolution canvas.
+   const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=180;
+   const sx=signCanvas.getContext('2d');sx.fillStyle='#32134b';sx.fillRect(0,0,1024,180);
+   sx.strokeStyle='#f8d98e';sx.lineWidth=9;sx.strokeRect(8,8,1008,164);
+   sx.textAlign='center';sx.textBaseline='middle';sx.font='900 104px Arial';sx.fillStyle='#fff0bd';sx.shadowColor='#ffbf4d';sx.shadowBlur=24;sx.fillText('LUCKY 777',512,94);
+   const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
+   const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
+   const symbols=['7','♦','★','♣','●','BAR'];
+   const colors=['#ffe08b','#ff8db7','#8de5ff','#a6f08d','#f8c5ff','#ffd16a'];
+   function makeReelTexture(shift){
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
     const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,768,0);grad.addColorStop(0,'#f5d88a');grad.addColorStop(.18,'#fff4ce');grad.addColorStop(.5,'#d9a94d');grad.addColorStop(.82,'#fff0c0');grad.addColorStop(1,'#a96a25');
-    ctx.fillStyle=grad;ctx.fillRect(0,0,768,512);
+    const bg=ctx.createLinearGradient(0,0,1024,0);bg.addColorStop(0,'#5d3a75');bg.addColorStop(.12,'#f9e4ad');bg.addColorStop(.28,'#fff8e5');bg.addColorStop(.5,'#cbb5df');bg.addColorStop(.72,'#fff8e5');bg.addColorStop(.9,'#f0d18a');bg.addColorStop(1,'#4b2a68');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1024,512);
     for(let i=0;i<6;i++){
-     const x=i*128;ctx.fillStyle=i%2?'#2b1742':'#38204f';ctx.fillRect(x+5,12,118,488);
-     ctx.font='bold 76px Apple Color Emoji, Segoe UI Emoji, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(symbols[(i+offset)%symbols.length],x+64,256);
-     ctx.strokeStyle='#f7d889';ctx.lineWidth=5;ctx.strokeRect(x+6,13,116,486);
+     const x=i*1024/6;ctx.fillStyle=i%2?'#321d49':'#402052';ctx.fillRect(x+7,12,1024/6-14,488);
+     const g=ctx.createLinearGradient(x,0,x+170,0);g.addColorStop(0,'#1b1029');g.addColorStop(.5,'#54306c');g.addColorStop(1,'#21132f');
+     ctx.fillStyle=g;ctx.fillRect(x+12,18,1024/6-24,476);
+     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=symbols[(i+shift)%symbols.length]==='BAR'?'900 50px Arial':'900 112px Arial';
+     ctx.lineWidth=8;ctx.strokeStyle='#190e24';ctx.shadowColor=colors[(i+shift)%colors.length];ctx.shadowBlur=18;
+     ctx.strokeText(symbols[(i+shift)%symbols.length],x+85,256);ctx.fillStyle=colors[(i+shift)%colors.length];ctx.fillText(symbols[(i+shift)%symbols.length],x+85,256);ctx.shadowBlur=0;
+     ctx.strokeStyle='#f5d88e';ctx.lineWidth=3;ctx.strokeRect(x+10,16,1024/6-20,480);
     }
-    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;return tex;
+    const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;
    }
    const reels=[];
    for(let i=0;i<3;i++){
-    const group=new THREE.Group();group.position.set((i-1)*1.72,.15,.72);scene.add(group);
-    const body=new THREE.Mesh(new THREE.CylinderGeometry(.78,.78,1.55,64,1,true),new THREE.MeshStandardMaterial({map:reelTexture(i),metalness:.22,roughness:.3,side:THREE.DoubleSide}));
-    body.rotation.x=Math.PI/2;group.add(body);
-    const capMat=new THREE.MeshStandardMaterial({color:0xf2c76d,metalness:.85,roughness:.2});
-    for(const z of [-.82,.82]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,.08,48),capMat);cap.rotation.x=Math.PI/2;cap.position.z=z;group.add(cap);}
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.8,.045,12,64),new THREE.MeshStandardMaterial({color:0xffdf91,metalness:.8,roughness:.2,emissive:0x6d3c12,emissiveIntensity:.2}));
-    ring.position.z=-.82;group.add(ring);
+    const group=new THREE.Group();group.position.set((i-1)*1.78,.03,.83);scene.add(group);
+    const cylinder=new THREE.Mesh(new THREE.CylinderGeometry(.79,.79,1.55,96,1,true),new THREE.MeshStandardMaterial({map:makeReelTexture(i),metalness:.18,roughness:.24,side:THREE.DoubleSide}));
+    cylinder.rotation.x=Math.PI/2;group.add(cylinder);
+    for(const z of [-.8,.8]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.81,.81,.075,64),gold);cap.rotation.x=Math.PI/2;cap.position.z=z;group.add(cap);}
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.81,.055,16,96),pale);rim.position.z=.86;group.add(rim);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.06,32),gold);hub.rotation.x=Math.PI/2;hub.position.z=.91;group.add(hub);
     reels.push(group);
    }
-   const topTrim=new THREE.Mesh(new THREE.BoxGeometry(6.15,.12,.16),new THREE.MeshStandardMaterial({color:0xffd77d,metalness:.85,roughness:.22}));topTrim.position.set(0,2.28,.72);scene.add(topTrim);
-   const bottomTrim=topTrim.clone();bottomTrim.position.y=-1.98;scene.add(bottomTrim);
-   const resize=()=>{if(!host||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
-   resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);
+   // Recessed viewing window, glass sheen, and the central payline.
+   bar(5.62,.08,.12,0,1.0,1.23);bar(5.62,.08,.12,0,-.94,1.23);
+   bar(.08,1.98,.12,-2.82,.03,1.23);bar(.08,1.98,.12,2.82,.03,1.23);
+   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.52,1.93),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.055,side:THREE.DoubleSide}));glass.position.set(0,.03,1.29);scene.add(glass);
+   const payline=new THREE.Mesh(new THREE.BoxGeometry(5.55,.025,.035),new THREE.MeshBasicMaterial({color:0xffe7a0,transparent:true,opacity:.9}));payline.position.set(0,.03,1.31);scene.add(payline);
+   // Side control lights and lower payout panel.
+   for(let i=0;i<7;i++){const led=new THREE.Mesh(new THREE.SphereGeometry(.055,16,16),new THREE.MeshStandardMaterial({color:i%2?0xd69aff:0xffd16e,emissive:i%2?0x8a37d0:0xb36a13,emissiveIntensity:1.6}));led.position.set(-3.32+i*1.11,-1.88,.58);scene.add(led);}
+   const control=bar(3.8,.48,.16,0,-1.63,.66,mat(0x28153c,.6,.3));
+   for(let i=0;i<3;i++){const button=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.1,32),i===1?gold:mat(0x9a5ac2,.7,.25));button.position.set(-.85+i*.85,-1.62,.79);scene.add(button);}
+   const resize=()=>{if(disposed||!renderer)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
+   observer=new ResizeObserver(resize);observer.observe(host);resize();
    const clock=new THREE.Clock();
-   const render=()=>{raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current)reels.forEach((r,i)=>{r.rotation.z=Math.sin(t*.45+i)*.025;});renderer.render(scene,camera);};
-   render();
-   spinRef.current={reels,renderer};
+   const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning)reels.forEach((r,i)=>{r.rotation.z=Math.sin(t*.65+i*1.7)*.012;});renderer.render(scene,camera);};
+   spinRef.current={reels,renderer,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);}
-  return ()=>{cancelAnimationFrame(raf);resizeObserver?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose();});};
+  return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
  },[]);
  const spin=()=>{
-  if(busy||!spinRef.current)return;
-  if(onStart?.()===false)return;
-  setBusy(true);
-  const reels=spinRef.current.reels;
-  const starts=reels.map(r=>r.rotation.z);
-  const turns=[Math.PI*14,Math.PI*17,Math.PI*20];
-  const duration=4300,start=performance.now();
+  const game=spinRef.current;if(busy||!game)return;
+  if(onStart?.(bet)===false)return;
+  setBusy(true);game.spinning=true;
+  const reels=game.reels,starts=reels.map(r=>r.rotation.z);
+  const turns=[Math.PI*18,Math.PI*22,Math.PI*26],duration=4700,start=performance.now();
   const tick=now=>{
    const p=Math.min(1,(now-start)/duration);
-   reels.forEach((r,i)=>{
-    const delay=i*.13;
-    const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));
-    const eased=1-Math.pow(1-q,4);
-    r.rotation.z=starts[i]+turns[i]*eased;
-   });
+   reels.forEach((r,i)=>{const delay=i*.16;const q=Math.max(0,Math.min(1,(p-delay)/(1-delay)));const eased=1-Math.pow(1-q,5);r.rotation.z=starts[i]+turns[i]*eased;});
    if(p<1)requestAnimationFrame(tick);
-   else{setBusy(false);onFinish?.();}
-  };
-  requestAnimationFrame(tick);
+   else{game.spinning=false;setBusy(false);const multipliers=[0,0,0,.5,1,2,3,5,10];const multiplier=multipliers[Math.floor(Math.random()*multipliers.length)];onFinish?.(bet,Math.floor(bet*multiplier),multiplier);}
+  };requestAnimationFrame(tick);
  };
- return <div className="slots3d-wrap"><div className="slots3d-stage" ref={mountRef}/><div className="slots3d-glow"/><p className="slots3d-caption">ТРИ БАРАБАНА · ОДИН ШАНС</p><button className="gold-button slots3d-button" disabled={busy} onClick={spin}>{busy?'БАРАБАНЫ КРУТЯТСЯ...':'КРУТИТЬ · 50 ⭐'}</button></div>;
+ return <div className="slots3d-wrap">
+  <div className="slots3d-stage" ref={mountRef}/>
+  <div className="slots3d-caption">ТРИ БАРАБАНА · ЛИНИЯ ВЫИГРЫША</div>
+  <div className="bet-panel"><div className="bet-heading"><b>РАЗМЕР СТАВКИ</b><span>Выбери сумму перед вращением</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
+  <button className="gold-button slots3d-button" disabled={busy} onClick={spin}>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`КРУТИТЬ ЗА ${bet} ⭐`}</button>
+  <p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
+ </div>;
 }
-
 function App(){
  const [page,setPage]=useState('home'),[balance,setBalance]=useState(5420),[daily,setDaily]=useState(false),[notice,setNotice]=useState(''),[spinning,setSpinning]=useState(false),[prize,setPrize]=useState(''),[opened,setOpened]=useState(false),[task,setTask]=useState(false);
  const go=p=>{setPage(p);setNotice('');};
@@ -107,14 +124,14 @@ function App(){
  const Header=({back=false})=><header className="topbar">{back?<button className="back-btn" onClick={()=>go('home')}><Icon type="back"/></button>:<div className="brand"><span className="crown">♛</span><span><b>Lucky <i>Room</i></b><small>Telegram Mini App</small></span></div>}</header>;
  const Balance=()=><div className="top-info"><button className="balance" onClick={()=>setNotice('Баланс: '+balance+' ⭐')}><span className="tg">➤</span><b>{balance.toLocaleString('ru-RU')}</b><span className="gold-coin">●</span><span className="add"><Icon type="plus"/></span></button></div>;
  const Nav=()=><nav className="bottom-nav">{[['home','Главная','home'],['games','Игры','games'],['tasks','Задания','gift'],['referrals','Рефералы','users'],['profile','Профиль','user']].map(([id,label,ic])=><button key={id} className={page===id?'active':''} onClick={()=>go(id)}><Icon type={ic}/><small>{label}</small></button>)}</nav>;
- const Card=({g})=><button className={'game-card '+g.kind+(g.id==='slots'?' slots-card':'')} onClick={()=>go(g.id==='wheel'?'wheel':g.id==='cases'?'cases':g.id)}>{g.id==='slots'?<img className="game-card-image" src="/images/slots-card.jpg" alt="Слоты — испытай удачу"/>:<>{g.tag&&<span className="tag">{g.tag}</span>}<span className="game-text"><b>{g.name}</b></span><span className="game-art">{g.art}</span><span className="arrow">›</span></>}</button>;
+ const Card=({g})=><button className={'game-card '+g.kind+(g.id==='slots'?' slots-card':'')} onClick={()=>go(g.id==='wheel'?'wheel':g.id==='cases'?'cases':g.id)}>{g.id==='slots'?<><img className="game-card-image" src="/images/slots-card.svg" alt=""/><span className="slots-tile-title">Слоты <b>777</b></span><span className="slots-tile-subtitle">MEGA SPIN</span></>:<>{g.tag&&<span className="tag">{g.tag}</span>}<span className="game-text"><b>{g.name}</b></span><span className="game-art">{g.art}</span><span className="arrow">›</span></>}</button>;
  return <div className="app-shell"><main className="app-inner">
  {page==='home'&&<><Header/><Balance/><section className="games-grid">{games.map(g=><Card key={g.id} g={g}/>)}</section>
  <button className={'daily-banner '+(daily?'claimed':'')} onClick={claim}><span className="daily-art">🎁</span><span className="daily-copy"><b>Ежедневный бонус</b><small>{daily?'Уже получен':'Забрать награду'}</small></span><strong>{daily?'✓':'Забрать'}</strong></button></>}
  {page==='wheel'&&<><Header back/><h1 className="page-title">Колесо фортуны</h1><div className={'wheel '+(spinning?'spinning':'')}><span>⭐</span><span>🎁</span><span>💎</span><span>🪙</span><span>🎉</span><span>🌟</span><b>➤</b></div><button className="gold-button spin-btn" disabled={spinning} onClick={spin}>{spinning?'КРУТИМ...':'КРУТИТЬ ЗА 100 ⭐'}</button>{prize&&<p className="win-message">Твой приз: {prize}</p>}</>}
  {page==='cases'&&<><Header back/><h1 className="page-title">Кейсы и призы</h1><div className="case-feature"><span>🎁</span><div><b>Премиум кейс</b><small>Подарки и кристаллы</small><button className="gold-button" onClick={()=>{if(balance<300){setNotice('Недостаточно звёзд');return;}setBalance(v=>v-300);setOpened(true);setNotice('Кейс открыт!');}}>ОТКРЫТЬ · 300 ⭐</button></div></div>{opened&&<p className="win-message">Новый подарок в коллекции!</p>}</>}
  {page==='games'&&<><Header back/><h1 className="page-title">Игры</h1><section className="games-grid">{games.map(g=><Card key={g.id} g={g}/>)}</section></>}
- {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={()=>{if(balance<50){setNotice('Недостаточно звёзд');return false;}setBalance(v=>v-50);setNotice('');return true;}} onFinish={()=>{const n=[0,25,50,100,250][Math.floor(Math.random()*5)];setBalance(v=>v+n);setNotice(n?('Выигрыш: '+n+' ⭐'):'Попробуй ещё раз!');}}/></>}
+ {page==='slots'&&<><Header back/><h1 className="page-title">Слоты 777</h1><p className="page-subtitle">Испытай удачу в 3D</p><Slots3D onStart={(bet)=>{if(balance<bet){setNotice('Недостаточно звёзд для этой ставки');return false;}setBalance(v=>v-bet);setNotice('');return true;}} onFinish={(bet,win,multiplier)=>{setBalance(v=>v+win);setNotice(win?('Выигрыш: '+win+' ⭐ · x'+multiplier):'В этот раз без выигрыша. Попробуй ещё раз!');}}/></>}
  {page==='tasks'&&<><Header back/><h1 className="page-title">Задания</h1><button className="task-card" onClick={()=>{if(!task){setTask(true);setBalance(v=>v+100);}setNotice(task?'Задание уже выполнено':'+100 ⭐ начислено');}}>Подпишись на новости <b>{task?'✓':'+100 ⭐'}</b></button></>}
  {page==='referrals'&&<><Header back/><h1 className="page-title">Рефералы</h1><div className="case-feature"><span>👥</span><div><b>Приглашай друзей</b><small>Получай бонусы</small><button className="gold-button" onClick={()=>setNotice('Ссылка-приглашение скоро появится')}>ПРИГЛАСИТЬ</button></div></div></>}
  {page==='profile'&&<><Header back/><div className="profile"><span>♛</span><h2>Профиль</h2><small>Lucky Room</small><b>⭐ {balance.toLocaleString('ru-RU')}</b></div><button className="task-card" onClick={()=>go('cases')}>Мои призы　›</button></>}
