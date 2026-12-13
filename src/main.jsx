@@ -43,7 +43,11 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const tube=(parent,points,r,material)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,64,r,10,false),material);mesh.castShadow=true;parent.add(mesh);return mesh;};
    // Cabinet: layered lacquered body, sculpted frame, stepped base and crown.
    const cabinet=new THREE.Group();cabinet.rotation.y=-.075;scene.add(cabinet);
-   box(cabinet,7.35,5.95,.82,0,.05,0,purple);
+   const shellShape=new THREE.Shape();
+   shellShape.moveTo(-3.35,-2.95);shellShape.lineTo(3.35,-2.95);shellShape.quadraticCurveTo(3.6,-2.95,3.6,-2.7);shellShape.lineTo(3.6,2.7);shellShape.quadraticCurveTo(3.6,2.95,3.35,2.95);shellShape.lineTo(-3.35,2.95);shellShape.quadraticCurveTo(-3.6,2.95,-3.6,2.7);shellShape.lineTo(-3.6,-2.7);shellShape.quadraticCurveTo(-3.6,-2.95,-3.35,-2.95);
+   const shellGeometry=new THREE.ExtrudeGeometry(shellShape,{depth:.82,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.075,bevelThickness:.07,curveSegments:12});
+   shellGeometry.translate(0,0,-.41);
+   const shell=new THREE.Mesh(shellGeometry,purple);shell.position.y=.05;shell.castShadow=true;shell.receiveShadow=true;cabinet.add(shell);
    box(cabinet,7.08,5.68,.16,0,.05,.48,enamel);
    box(cabinet,6.72,5.25,.12,0,-.03,.59,deep);
    box(cabinet,6.94,.34,1.02,0,-2.92,.02,darkGold);
@@ -77,11 +81,17 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;const signFace=new THREE.Mesh(new THREE.PlaneGeometry(3.28,.31),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,2.15,1.24);cabinet.add(signFace);
    const marqueeBulbs=[];for(let i=0;i<19;i++){const x=-2.55+i*.284;const bulb=sphere(cabinet,.047,x,2.48,1.04,M(0xffd16b,.25,.12,0xffa51c));bulb.material.emissiveIntensity=.8;marqueeBulbs.push(bulb);}
    // Window bezel, bevelled gold edges, glass and lower control deck.
-   box(cabinet,5.82,3.15,.18,0,.05,1.04,gold);
-   box(cabinet,5.58,2.91,.15,0,.05,1.16,deep);
-   box(cabinet,5.48,2.81,.1,0,.05,1.25,M(0x21102d,.35,.2));
-   for(const y of [1.42,-1.32])box(cabinet,5.65,.12,.24,0,y,1.29,brightGold);
-   for(const x of [-2.78,2.78])box(cabinet,.12,2.95,.24,x,.05,1.29,brightGold);
+   const bezelShape=new THREE.Shape();
+   bezelShape.moveTo(-2.70,-1.575);bezelShape.lineTo(2.70,-1.575);bezelShape.quadraticCurveTo(2.91,-1.575,2.91,-1.365);bezelShape.lineTo(2.91,1.365);bezelShape.quadraticCurveTo(2.91,1.575,2.70,1.575);bezelShape.lineTo(-2.70,1.575);bezelShape.quadraticCurveTo(-2.91,1.575,-2.91,1.365);bezelShape.lineTo(-2.91,-1.365);bezelShape.quadraticCurveTo(-2.91,-1.575,-2.70,-1.575);
+   const bezelHole=new THREE.Path();
+   bezelHole.moveTo(-2.58,-1.385);bezelHole.quadraticCurveTo(-2.73,-1.385,-2.73,-1.235);bezelHole.lineTo(-2.73,1.235);bezelHole.quadraticCurveTo(-2.73,1.385,-2.58,1.385);bezelHole.lineTo(2.58,1.385);bezelHole.quadraticCurveTo(2.73,1.385,2.73,1.235);bezelHole.lineTo(2.73,-1.235);bezelHole.quadraticCurveTo(2.73,-1.385,2.58,-1.385);bezelHole.lineTo(-2.58,-1.385);
+   bezelShape.holes.push(bezelHole);
+   const bezelGeometry=new THREE.ExtrudeGeometry(bezelShape,{depth:.24,steps:1,bevelEnabled:true,bevelSegments:4,bevelSize:.035,bevelThickness:.025,curveSegments:12});
+   const bezel=new THREE.Mesh(bezelGeometry,brightGold);bezel.position.set(0,.05,.98);bezel.castShadow=true;bezel.receiveShadow=true;cabinet.add(bezel);
+   box(cabinet,5.40,2.74,.15,0,.05,1.12,deep);
+   box(cabinet,5.27,2.61,.08,0,.05,1.22,M(0x21102d,.35,.2));
+   for(const y of [1.34,-1.24])box(cabinet,5.35,.045,.08,0,y,1.31,gold);
+   for(const x of [-2.66,2.66])box(cabinet,.045,2.55,.08,x,.05,1.31,gold);
    const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.45,2.58),new THREE.MeshPhysicalMaterial({color:0xd8c7ff,transparent:true,opacity:.105,roughness:.12,metalness:.08,clearcoat:1,side:THREE.DoubleSide,depthWrite:false}));glass.position.set(0,.05,2.47);cabinet.add(glass);
    const glare=new THREE.Mesh(new THREE.PlaneGeometry(1.15,2.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.065,side:THREE.DoubleSide,depthWrite:false}));glare.position.set(-1.9,.05,2.49);glare.rotation.z=.16;cabinet.add(glare);
    // Symbol sculpture builders: polished, bevelled 3D objects, not emoji.
@@ -128,7 +138,16 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    // A small side lever with a ruby grip.
    const lever=new THREE.Group();lever.position.set(3.12,-1.05,.9);cabinet.add(lever);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.92,20),brightGold);shaft.rotation.z=-.3;shaft.position.y=.32;lever.add(shaft);sphere(lever,.2,.18,.78,.0,ruby);
    // Ambient treasure-room dressing behind the machine.
-   const floor=new THREE.Mesh(new THREE.CircleGeometry(6,64),M(0x241033,.5,.38));floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.38,-1.4);scene.add(floor);
+   const floor=new THREE.Mesh(new THREE.CircleGeometry(8,96),M(0x241033,.5,.38));floor.rotation.x=-Math.PI/2;floor.position.set(0,-3.62,-1.4);scene.add(floor);
+   const plinth=new THREE.Mesh(new THREE.CylinderGeometry(3.35,3.58,.22,96),M(0x2a123e,.82,.2));plinth.position.set(0,-3.43,-.48);plinth.castShadow=true;plinth.receiveShadow=true;scene.add(plinth);
+   const plinthRim=new THREE.Mesh(new THREE.TorusGeometry(3.39,.075,14,96),brightGold);plinthRim.rotation.x=Math.PI/2;plinthRim.position.set(0,-3.31,-.48);scene.add(plinthRim);
+   for(const side of [-1,1]){
+    const column=new THREE.Group();column.position.set(side*4.15,.05,-2.65);scene.add(column);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,6.65,20),M(0x3c2051,.78,.24));shaft.castShadow=true;column.add(shaft);
+    for(const y of [-2.75,-1.8,1.8,2.75]){const band=new THREE.Mesh(new THREE.TorusGeometry(.23,.055,12,48),brightGold);band.rotation.x=Math.PI/2;band.position.y=y;column.add(band);}
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(.34,.25,.34,12),gold);cap.position.y=3.35;column.add(cap);
+    const crownGem=new THREE.Mesh(new THREE.OctahedronGeometry(.22,1),diamondMat);crownGem.position.set(0,3.62,.02);column.add(crownGem);
+   }
    const particles=[];
    for(let i=0;i<24;i++){const x=(Math.random()-.5)*10,y=(Math.random()-.5)*7;const particle=sphere(scene,.018+Math.random()*.028,x,y,-1.8,M(i%2?0xd58cff:0xffd889,.2,.2,i%2?0x9c36cf:0x9e6b20));particle.userData.phase=Math.random()*6.28;particles.push(particle);}
    // Camera-ready framing and soft animation.
