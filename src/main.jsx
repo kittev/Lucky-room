@@ -79,9 +79,9 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    box(cabinet,5.82,3.15,.18,0,.05,1.04,gold);
    box(cabinet,5.58,2.91,.15,0,.05,1.16,deep);
    box(cabinet,5.48,2.81,.1,0,.05,1.25,M(0x21102d,.35,.2));
-   for(const y of [1.52,-1.42])box(cabinet,5.65,.12,.24,0,y,1.29,brightGold);
+   for(const y of [1.42,-1.32])box(cabinet,5.65,.12,.24,0,y,1.29,brightGold);
    for(const x of [-2.78,2.78])box(cabinet,.12,2.95,.24,x,.05,1.29,brightGold);
-   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.45,2.74),new THREE.MeshPhysicalMaterial({color:0xd8c7ff,transparent:true,opacity:.075,roughness:.08,metalness:.1,clearcoat:1,side:THREE.DoubleSide}));glass.position.set(0,.05,1.37);cabinet.add(glass);
+   const glass=new THREE.Mesh(new THREE.PlaneGeometry(5.45,2.58),new THREE.MeshPhysicalMaterial({color:0xd8c7ff,transparent:true,opacity:.075,roughness:.08,metalness:.1,clearcoat:1,side:THREE.DoubleSide}));glass.position.set(0,.05,1.37);cabinet.add(glass);
    const glare=new THREE.Mesh(new THREE.PlaneGeometry(1.15,2.5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.045,side:THREE.DoubleSide}));glare.position.set(-1.9,.05,1.39);glare.rotation.z=.16;cabinet.add(glare);
    // Symbol sculpture builders: polished, bevelled 3D objects, not emoji.
    const ruby=M(0xd62948,.42,.18,0x69091c),rubyLight=M(0xff7181,.35,.16,0x9d1830),leaf=M(0x48b95a,.22,.3),fruit=M(0xf33b57,.18,.24),rind=M(0x188a50,.25,.26),bellMat=M(0xffc849,.9,.15,0x965100);
@@ -97,10 +97,10 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const reels=[];
    for(let i=0;i<3;i++){
     const reel=new THREE.Group();reel.position.set((i-1)*1.78,.04,1.03);cabinet.add(reel);
-    const drum=new THREE.Mesh(new THREE.CylinderGeometry(.91,.91,2.82,72,1,true),M(0x271332,.72,.22));drum.rotation.z=Math.PI/2;reel.add(drum);
+    const drum=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,2.82,72,1,true),M(0x271332,.72,.22));drum.rotation.z=Math.PI/2;reel.add(drum);
     // Twelve angular positions create three complete visible symbol rows on each rotating drum.
-    for(let n=0;n<12;n++){
-     const angle=n*Math.PI/6;const symbolIndex=n%6;const y=1.02*Math.sin(angle),z=1.02*Math.cos(angle);
+    for(let n=0;n<8;n++){
+     const angle=n*Math.PI/4;const symbolIndex=n%6;const y=1.32*Math.sin(angle),z=1.32*Math.cos(angle);
      const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.91),M(0x3c2051,.58,.24));tile.position.set(0,y,z);tile.rotation.x=-angle;reel.add(tile);
      const rim=new THREE.Mesh(new THREE.BoxGeometry(1.08,.045,.06),gold);rim.position.set(0,y-.47,z+.012);rim.rotation.x=-angle;reel.add(rim);
      const icon=new THREE.Group();icon.position.set(0,y,z+.085);icon.rotation.x=-angle;icon.scale.setScalar(symbolIndex===0? .82:.68);icon.add(builders[symbolIndex]());reel.add(icon);
@@ -178,7 +178,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    if(!Array.isArray(verified)||verified.some((v,i)=>v!==proof.indexes[i]))throw new Error('Проверка честности не пройдена');
    const indexes=proof.indexes,reels=game.reels,starts=reels.map(r=>r.rotation.x);
    const duration=4900,start=performance.now(),extraTurns=[7,9,11];
-   const targets=indexes.map(index=>index*Math.PI*2/symbols.length);
+   const targets=indexes.map(index=>index*Math.PI*2/8);
    const deltas=targets.map((target,i)=>((target-starts[i])%(Math.PI*2)+Math.PI*2)%(Math.PI*2)+extraTurns[i]*Math.PI*2);
    await new Promise(resolve=>{
     const tick=now=>{
