@@ -204,3 +204,29 @@
 .slots3d-button{position:relative;display:block;width:100%;min-height:54px;margin:0;padding:14px 12px;font-size:14px;letter-spacing:.4px}
 .slots3d-button:disabled{opacity:.75;filter:saturate(.7)}
 @media(max-width:370px){.slots3d-stage{height:255px}.slots3d-wrap{padding:8px 7px 15px}}
+
+/* High-resolution illustrated slot tile: artwork is vector and scales cleanly */
+.games-grid>.slots-card{position:relative;isolation:isolate;background:#24113f}
+.games-grid>.slots-card .game-card-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit;z-index:0}
+.games-grid>.slots-card:after{z-index:1;background:linear-gradient(90deg,rgba(26,12,43,.08),transparent 70%)}
+.slots-tile-title{position:absolute;z-index:2;left:13px;top:42px;display:flex;flex-direction:column;gap:1px;font-size:19px;line-height:1.05;font-weight:1000;text-shadow:0 2px 8px #14071f}
+.slots-tile-title b{font-size:30px;color:#ffdf8a;letter-spacing:1px}
+.slots-tile-subtitle{position:absolute;z-index:2;left:13px;bottom:15px;color:#f5d79a;font-size:8px;font-weight:1000;letter-spacing:1.6px;text-shadow:0 2px 6px #14071f}
+.slots3d-stage{height:340px;background:radial-gradient(ellipse at 50% 50%,#482663,#170d25 76%);border:1px solid #9b70b8;box-shadow:inset 0 0 24px #c47aff20}
+.slots3d-stage canvas{width:100%;height:100%;display:block}
+.slots3d-caption{margin:11px 0 14px;color:#f2d9ff;font-size:10px;letter-spacing:1.6px}
+.bet-panel{padding:13px 12px 10px;margin:0 0 12px;border:1px solid #72518c;border-radius:17px;background:linear-gradient(145deg,#321d49,#211431);box-shadow:inset 0 1px #ffffff16}
+.bet-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px}
+.bet-heading b{font-size:11px;letter-spacing:.8px;color:#ffdda0}
+.bet-heading span{font-size:9px;color:#bba8ca}
+.bet-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bet-chip{height:38px;border:1px solid #67487e;border-radius:11px;background:linear-gradient(180deg,#49305f,#2b1a40);font-size:12px;font-weight:900;box-shadow:inset 0 1px #ffffff15}
+.bet-chip i{font-style:normal;color:#ffd16e;font-size:10px}
+.bet-chip.selected{border-color:#ffdb8b;background:linear-gradient(180deg,#ffe6a0,#e89a36);color:#4a2a2b;box-shadow:0 0 13px #ffcb6755,inset 0 1px #fff}
+.bet-chip.selected i{color:#6a3b24}
+.bet-chip:disabled{opacity:.55}
+.bet-summary{display:flex;justify-content:space-between;margin-top:11px;padding-top:9px;border-top:1px solid #ffffff18;color:#bbaaca;font-size:11px}
+.bet-summary b{color:#ffdf98;font-size:13px}
+.slots3d-button{min-height:55px;font-size:14px;letter-spacing:.6px}
+.slots3d-footnote{margin:9px 0 0;text-align:center;color:#a995bb;font-size:9px}
+@media(max-width:370px){.slots3d-stage{height:300px}.slots-tile-title{left:10px;top:39px;font-size:17px}.slots-tile-title b{font-size:27px}.slots-tile-subtitle{left:10px;font-size:7px}}
