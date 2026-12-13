@@ -302,3 +302,6 @@
 .bet-panel{background:linear-gradient(145deg,#3d1858,#210d36);border-color:#a45ec5}
 .slots3d-button{background:linear-gradient(180deg,#ffe7a0,#ffbd43 55%,#d97819);border-color:#fff0bd;color:#592b20;box-shadow:inset 0 2px 2px #fff,0 5px 0 #9a4d18,0 10px 20px #ff9d3255}
 @media(max-width:380px){.slots3d-stage{height:320px}}
+
+/* Surface WebGL startup failures instead of leaving an empty purple panel */
+.slots-stage-error{position:absolute;inset:12px;z-index:5;display:grid;place-items:center;padding:18px;border:1px solid #d99a45;border-radius:14px;background:#180c25ed;color:#ffe5ae;text-align:center;font-size:13px;font-weight:800;line-height:1.5}
