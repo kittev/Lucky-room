@@ -17,14 +17,14 @@ const Icon=({type})=>{
 };
 
 function Slots3D({onStart,onFinish,onRefund,onError}){
- const symbols=['7','♦','★','♣','●','BAR'];
+ const symbols=['7','👑','💎','🔔','🍒','🍇'];
  const mountRef=useRef(null), spinRef=useRef(null), [busy,setBusy]=useState(false), [bet,setBet]=useState(50), [lastResult,setLastResult]=useState(null);
  useEffect(()=>{
   const host=mountRef.current;if(!host)return;
   let renderer,scene,camera,raf,observer,disposed=false;
   try{
-   scene=new THREE.Scene();scene.background=new THREE.Color(0x160b27);
-   camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(0,.15,11.4);camera.lookAt(0,.05,0);
+   scene=new THREE.Scene();scene.background=new THREE.Color(0x1b0734);
+   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(0,.12,9.2);camera.lookAt(0,.05,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
    renderer.setSize(host.clientWidth,host.clientHeight);
@@ -33,13 +33,30 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    host.appendChild(renderer.domElement);
    scene.add(new THREE.HemisphereLight(0xe9d5ff,0x16091f,2.1));
    const key=new THREE.DirectionalLight(0xffe0a0,3.4);key.position.set(-4,6,7);key.castShadow=true;scene.add(key);
-   const fill=new THREE.PointLight(0xb56aff,95,18);fill.position.set(4,1,4);scene.add(fill);
-   const warm=new THREE.PointLight(0xffc45c,70,15);warm.position.set(-4,-2,3);scene.add(warm);
+   const fill=new THREE.PointLight(0xb56aff,125,20);fill.position.set(4,1,4);scene.add(fill);
+   const warm=new THREE.PointLight(0xffc45c,105,17);warm.position.set(-4,-2,3);scene.add(warm);
+   const backGlow=new THREE.PointLight(0x7b22ff,85,16);backGlow.position.set(0,2,-2);scene.add(backGlow);
    const mat=(color,metalness=.25,roughness=.35,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.25});
    const cabinet=new THREE.Mesh(new THREE.BoxGeometry(7.15,4.65,.72),mat(0x45205f,.82,.24));cabinet.position.y=.02;cabinet.castShadow=true;cabinet.receiveShadow=true;scene.add(cabinet);
    const inset=new THREE.Mesh(new THREE.BoxGeometry(6.62,4.1,.16),mat(0x170d25,.35,.35));inset.position.set(0,.02,.43);scene.add(inset);
    const header=new THREE.Mesh(new THREE.BoxGeometry(6.45,.66,.18),mat(0x29143f,.65,.25));header.position.set(0,1.73,.57);scene.add(header);
    const gold=mat(0xffd47a,.9,.18,0x7a4510), pale=mat(0xffe6aa,.8,.22);
+   // Jewel-vault details: crown, crystal clusters and treasure plinths.
+   const crystal=(x,y,z,size,color)=>{
+    const g=new THREE.Mesh(new THREE.OctahedronGeometry(size,1),new THREE.MeshPhysicalMaterial({color,metalness:.22,roughness:.12,transmission:.08,thickness:.5,emissive:color,emissiveIntensity:.16}));
+    g.position.set(x,y,z);g.rotation.set(.25+x,.4+y,.15);g.castShadow=true;scene.add(g);return g;
+   };
+   const jewelMat=mat(0x54207b,.72,.18,0x3d0877);
+   const crownBase=new THREE.Mesh(new THREE.CylinderGeometry(.72,.82,.22,8),gold);crownBase.position.set(0,2.63,.18);scene.add(crownBase);
+   for(let n=0;n<7;n++){const a=n*Math.PI*2/7;const spike=new THREE.Mesh(new THREE.ConeGeometry(.17,.48,4),gold);spike.position.set(.62*Math.cos(a),2.93,.18+.62*Math.sin(a));spike.rotation.z=-.28*Math.cos(a);scene.add(spike);const ruby=new THREE.Mesh(new THREE.SphereGeometry(.095,20,20),mat(0xc12cff,.35,.15,0x9b18ff));ruby.position.set(.62*Math.cos(a),2.83,.24+.62*Math.sin(a));scene.add(ruby);}
+   crystal(-3.18,-1.55,.45,.34,0x54baff);crystal(-2.85,-1.9,.55,.22,0xa34bff);crystal(3.12,-1.52,.45,.36,0x63c8ff);crystal(2.82,-1.92,.55,.2,0xc34cff);
+   const chestGroup=new THREE.Group();chestGroup.position.set(-2.82,-1.75,.5);chestGroup.scale.set(.52,.52,.52);scene.add(chestGroup);
+   const chestBody=new THREE.Mesh(new THREE.BoxGeometry(1.25,.62,.65),mat(0x6a2c31,.65,.28));chestBody.position.y=.1;chestGroup.add(chestBody);
+   const chestLid=new THREE.Mesh(new THREE.BoxGeometry(1.28,.32,.7),mat(0x9b512b,.72,.24));chestLid.position.set(0,.52,0);chestLid.rotation.z=-.16;chestGroup.add(chestLid);
+   const chestBand=new THREE.Mesh(new THREE.BoxGeometry(.16,.9,.73),gold);chestBand.position.set(0,.3,.02);chestGroup.add(chestBand);
+   const lock=new THREE.Mesh(new THREE.BoxGeometry(.2,.23,.09),pale);lock.position.set(0,.18,.39);chestGroup.add(lock);
+   for(let i=0;i<16;i++){const x=(Math.random()-.5)*6.2,y=(Math.random()-.5)*4.1;const star=new THREE.Mesh(new THREE.SphereGeometry(.018+Math.random()*.025,8,8),new THREE.MeshBasicMaterial({color:i%2?0xf8d48c:0xc98aff}));star.position.set(x,y,-1.2);scene.add(star);}
+
    const bar=(w,h,d,x,y,z,material=gold)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;};
    bar(6.85,.09,.12,0,2.34,.48);bar(6.85,.09,.12,0,-2.29,.48);
    bar(.09,4.55,.12,-3.55,.02,.48);bar(.09,4.55,.12,3.55,.02,.48);
@@ -53,17 +70,19 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const signFace=new THREE.Mesh(new THREE.PlaneGeometry(2.42,.34),new THREE.MeshBasicMaterial({map:signTex}));signFace.position.set(0,1.73,.77);scene.add(signFace);
    // Slot drums use a horizontal X axis. Symbols are arranged around
    // the Y/Z circumference and the whole drum rotates around X.
-   const colors=['#ffe08b','#ff8db7','#8de5ff','#a6f08d','#f8c5ff','#ffd16a'];
+   const colors=['#ff5d5d','#ffd36e','#69caff','#ffe18b','#ff729c','#bd85ff'];
    const symbolTextures=symbols.map((symbol,index)=>{
     const canvas=document.createElement('canvas');canvas.width=512;canvas.height=768;
     const ctx=canvas.getContext('2d');
-    const grad=ctx.createLinearGradient(0,0,512,768);grad.addColorStop(0,'#76508f');grad.addColorStop(.48,'#29183d');grad.addColorStop(1,'#160d24');
+    const grad=ctx.createLinearGradient(0,0,512,768);grad.addColorStop(0,'#6e3b91');grad.addColorStop(.42,'#32134d');grad.addColorStop(1,'#180b2b');
     ctx.fillStyle=grad;ctx.fillRect(0,0,512,768);
-    ctx.strokeStyle='#f4d58d';ctx.lineWidth=18;ctx.strokeRect(13,13,486,742);
-    ctx.strokeStyle='#ffffff30';ctx.lineWidth=5;ctx.strokeRect(31,31,450,706);
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=symbol==='BAR'?'900 100px Arial':'900 250px Arial';
-    ctx.lineJoin='round';ctx.lineWidth=18;ctx.strokeStyle='#170c25';ctx.shadowColor=colors[index];ctx.shadowBlur=32;ctx.strokeText(symbol,256,382);
-    ctx.fillStyle=colors[index];ctx.fillText(symbol,256,382);ctx.shadowBlur=0;
+    ctx.fillStyle='#ffffff08';for(let y=0;y<768;y+=32)ctx.fillRect(0,y,512,2);
+    ctx.strokeStyle='#ffdb8c';ctx.lineWidth=22;ctx.strokeRect(13,13,486,742);
+    ctx.strokeStyle='#fff0bd';ctx.lineWidth=5;ctx.strokeRect(31,31,450,706);
+    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+    if(index===0){ctx.font='italic 900 310px Georgia';ctx.lineJoin='round';ctx.lineWidth=26;ctx.strokeStyle='#6b171c';ctx.shadowColor='#ff4949';ctx.shadowBlur=38;ctx.strokeText('7',256,386);ctx.fillStyle='#ff4d4d';ctx.fillText('7',256,386);ctx.lineWidth=7;ctx.strokeStyle='#fff2a8';ctx.strokeText('7',256,386);}
+    else{ctx.font='300px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.shadowColor=colors[index];ctx.shadowBlur=40;ctx.fillText(symbol,256,385);}
+    ctx.restore();
     const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();return tex;
    });
    const reels=[];
@@ -106,12 +125,12 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   const [a,b,c]=indexes,counts={};
   indexes.forEach(index=>counts[index]=(counts[index]||0)+1);
   if(a===b&&b===c){
-   const tripleMultipliers=[20,12,8,5,3,4];
+   const tripleMultipliers=[100,50,25,15,10,5];
    return {multiplier:tripleMultipliers[a],label:'ТРИ '+symbols[a]};
   }
   if(counts[0]===2)return {multiplier:2,label:'ПАРА СЕМЁРОК'};
-  if(counts[1]===2)return {multiplier:1.5,label:'ПАРА БРИЛЛИАНТОВ'};
-  if(counts[2]===2)return {multiplier:1.2,label:'ПАРА ЗВЁЗД'};
+  if(counts[2]===2)return {multiplier:1.5,label:'ПАРА БРИЛЛИАНТОВ'};
+  if(counts[1]===2)return {multiplier:1.2,label:'ПАРА КОРОН'};
   return {multiplier:0,label:'БЕЗ ВЫИГРЫША'};
  };
  const hex=bytes=>Array.from(new Uint8Array(bytes)).map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -177,7 +196,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   <div className="slots-machine-heading"><div><span>ЗОЛОТАЯ КОЛЛЕКЦИЯ</span><strong>LUCKY <i>777</i></strong></div><div className="slots-jackpot"><small>ТОП ВЫПЛАТА</small><b>×20</b></div></div>
   <div className="slots3d-stage" ref={mountRef}/>
   <div className="slots3d-caption"><span/> ТРИ БАРАБАНА <span/> ОДНА ЛИНИЯ <span/></div>
-  <div className="slots-paytable"><div className="slots-paytable-title">ТАБЛИЦА ВЫПЛАТ <small>3 одинаковых символа</small></div><div className="slots-paytable-grid"><div><b>7</b><span>×20</span></div><div><b>♦</b><span>×12</span></div><div><b>★</b><span>×8</span></div><div><b>♣</b><span>×5</span></div><div><b>●</b><span>×3</span></div><div><b>BAR</b><span>×4</span></div></div><p>Пары семёрок ×2 · пары бриллиантов ×1.5 · пары звёзд ×1.2</p></div>
+  <div className="slots-paytable"><div className="slots-paytable-title">ТАБЛИЦА ВЫПЛАТ <small>3 одинаковых символа</small></div><div className="slots-paytable-grid"><div><b>7</b><span>×100</span></div><div><b>👑</b><span>×50</span></div><div><b>💎</b><span>×25</span></div><div><b>🔔</b><span>×15</span></div><div><b>🍉</b><span>×10</span></div><div><b>🍒</b><span>×5</span></div></div><p>Пара семёрок ×2 · пара бриллиантов ×1.5 · пара корон ×1.2</p></div>
   <div className="bet-panel"><div className="bet-heading"><b>ТВОЯ СТАВКА</b><span>Выбери размер вращения</span></div><div className="bet-options">{[10,25,50,100,250,500].map(v=><button key={v} className={bet===v?'bet-chip selected':'bet-chip'} disabled={busy} onClick={()=>setBet(v)}>{v} <i>⭐</i></button>)}</div><div className="bet-summary"><span>Ставка</span><b>{bet} ⭐</b></div></div>
   <button className="gold-button slots3d-button" disabled={busy} onClick={spin}><span className="slots-spin-icon">✦</span>{busy?'БАРАБАНЫ КРУТЯТСЯ...':`ВРАЩАТЬ · ${bet} ⭐`}<span className="slots-spin-icon">✦</span></button>
   {lastResult?.pending&&<div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША</b><small>Хеш до вращения: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small><span>Результат фиксируется сервером…</span></div>}
