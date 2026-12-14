@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
@@ -26,19 +28,20 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   const resources=[];
   try{
    scene=new THREE.Scene();scene.background=new THREE.Color(0x10051f);scene.fog=new THREE.FogExp2(0x160824,.025);
-   camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(.62,.42,14.35);camera.lookAt(0,.12,0);
+   camera=new THREE.PerspectiveCamera(33,1,.1,100);camera.position.set(.48,.28,14.15);camera.lookAt(0,.08,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
-   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;host.appendChild(renderer.domElement);
+   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
+   const roomEnvironment=new RoomEnvironment();const pmrem=new THREE.PMREMGenerator(renderer);const environmentMap=pmrem.fromScene(roomEnvironment,.04).texture;scene.environment=environmentMap;scene.environmentIntensity=.9;resources.push(environmentMap);pmrem.dispose();roomEnvironment.dispose();
    scene.add(new THREE.HemisphereLight(0xe9d8ff,0x18091f,2.1));
    const key=new THREE.DirectionalLight(0xffe3b1,4.2);key.position.set(-5,8,9);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
    const rimLight=new THREE.PointLight(0xb64cff,180,18);rimLight.position.set(4,2,2);scene.add(rimLight);
    const warmLight=new THREE.PointLight(0xffb84d,145,16);warmLight.position.set(-4,-2,4);scene.add(warmLight);
    const backLight=new THREE.PointLight(0x6724ff,190,15);backLight.position.set(0,3,-3);scene.add(backLight);
-   const M=(color,metalness=.3,roughness=.3,emissive=0)=>new THREE.MeshStandardMaterial({color,metalness,roughness,emissive,emissiveIntensity:.22});
+   const M=(color,metalness=.3,roughness=.3,emissive=0)=>new THREE.MeshPhysicalMaterial({color,metalness,roughness,emissive,emissiveIntensity:.22,clearcoat:metalness>.72?.62:.82,clearcoatRoughness:Math.max(.06,roughness*.58)});
    const gold=M(0xe7ae50,.94,.19,0x6b3509),brightGold=M(0xffdf91,.9,.16,0x9c641b),darkGold=M(0x80502a,.9,.25),purple=M(0x38134f,.72,.22,0x210536),deep=M(0x160b24,.5,.26),enamel=M(0x552078,.72,.2,0x26083f);
-   const box=(parent,w,h,d,x,y,z,material,bevel=0)=>{const geo=bevel?new THREE.BoxGeometry(w,h,d,1,1,1):new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
+   const box=(parent,w,h,d,x,y,z,material,bevel=0)=>{const radius=Math.min(bevel,w*.44,h*.44,d*.44);const geo=bevel>0?new RoundedBoxGeometry(w,h,d,4,radius):new THREE.BoxGeometry(w,h,d);const mesh=new THREE.Mesh(geo,material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;};
    const sphere=(parent,r,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;};
    const tube=(parent,points,r,material)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,64,r,10,false),material);mesh.castShadow=true;parent.add(mesh);return mesh;};
    // Cabinet: layered lacquered body, sculpted frame, stepped base and crown.
@@ -48,20 +51,23 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const shellGeometry=new THREE.ExtrudeGeometry(shellShape,{depth:.82,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.075,bevelThickness:.07,curveSegments:12});
    shellGeometry.translate(0,0,-.41);
    const shell=new THREE.Mesh(shellGeometry,purple);shell.position.y=.05;shell.castShadow=true;shell.receiveShadow=true;cabinet.add(shell);
-   box(cabinet,7.08,5.68,.16,0,.05,.48,enamel);
-   box(cabinet,6.72,5.25,.12,0,-.03,.59,deep);
-   box(cabinet,6.94,.34,1.02,0,-2.92,.02,darkGold);
-   box(cabinet,6.72,.2,1.06,0,-3.12,.02,gold);
-   box(cabinet,6.4,.13,.96,0,-3.28,.02,brightGold);
-   // Art-deco side pilasters, gold fluting and corner jewels.
+   box(cabinet,7.08,5.68,.16,0,.05,.48,enamel,.09);
+   box(cabinet,6.72,5.25,.12,0,-.03,.59,deep,.055);
+   box(cabinet,6.94,.34,1.02,0,-2.92,.02,darkGold,.09);
+   box(cabinet,6.72,.2,1.06,0,-3.12,.02,gold,.065);
+   box(cabinet,6.4,.13,.96,0,-3.28,.02,brightGold,.045);
+   // Modern sculpted side armour: layered enamel, brushed-metal rails and inset light channels.
    for(const side of [-1,1]){
-    box(cabinet,.42,4.95,.34,side*3.28,.02,.62,gold);
-    box(cabinet,.27,4.72,.19,side*3.28,.02,.83,enamel);
-    for(let j=0;j<7;j++)box(cabinet,.045,4.25,.035,side*3.28+(j-3)*.047,.02,.94,brightGold);
-    for(const y of [-2.05,-1.15,0,1.15,2.05]){sphere(cabinet,.095,side*3.28,y,.98,brightGold);sphere(cabinet,.045,side*3.28,y,1.055,M(0x9f49d2,.4,.15,0x7a20ad));}
-    // curled ornamental scrollwork on the outer shoulders
-    tube(cabinet,[[side*2.95,2.15,.78],[side*3.3,2.45,.8],[side*3.48,2.22,.82],[side*3.28,1.95,.83],[side*3.08,2.08,.84]],.035,brightGold);
-    tube(cabinet,[[side*2.95,-2.15,.78],[side*3.3,-2.45,.8],[side*3.48,-2.22,.82],[side*3.28,-1.95,.83],[side*3.08,-2.08,.84]],.035,brightGold);
+    box(cabinet,.5,5.04,.38,side*3.27,.02,.62,darkGold,.11);
+    box(cabinet,.34,4.82,.22,side*3.27,.02,.84,enamel,.075);
+    box(cabinet,.055,4.42,.065,side*3.27,.02,.975,brightGold,.022);
+    box(cabinet,.026,4.18,.035,side*3.19,.02,.995,M(0xd58cff,.45,.16,0x9b35d4),.012);
+    for(const y of [-2.08,-1.04,0,1.04,2.08]){
+     const rivet=sphere(cabinet,.075,side*3.27,y,1.015,brightGold);rivet.scale.set(1,.82,.45);
+     sphere(cabinet,.032,side*3.27,y,1.055,M(0x9f49d2,.4,.15,0x7a20ad));
+    }
+    tube(cabinet,[[side*3.0,2.25,.82],[side*3.08,2.4,.84],[side*3.16,2.25,.84]],.025,brightGold);
+    tube(cabinet,[[side*3.0,-2.25,.82],[side*3.08,-2.4,.84],[side*3.16,-2.25,.84]],.025,brightGold);
    }
    // Crown canopy and layered crest.
    box(cabinet,5.9,.62,.55,0,2.76,.68,darkGold);
@@ -106,6 +112,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
     ()=>{const g=new THREE.Group();for(let i=0;i<2;i++){const x=i? .2:-.2;const berry=sphere(g,.24,x,-.12,0,ruby);berry.scale.y=.92;const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(x,.08,0),new THREE.Vector3(x*.7,.47,.02),new THREE.Vector3(0,.5,.03));g.add(new THREE.Mesh(new THREE.TubeGeometry(curve,16,.025,8,false),gold));}const l=sphere(g,.17,.12,.38,0,leaf);l.scale.set(1.5,.35,.5);l.rotation.z=-.3;return g;}
    ];
    const reels=[];
+   const reelTileMaterials=[M(0x4a243e,.42,.2,0x240819),M(0x38264f,.42,.2,0x160c28),M(0x153b58,.48,.18,0x06233d),M(0x59401d,.58,.19,0x2b1604),M(0x24482f,.36,.22,0x0d2917),M(0x542337,.4,.2,0x2a0715)];
    for(let i=0;i<3;i++){
     const reel=new THREE.Group();reel.position.set((i-1)*1.78,.04,1.03);reel.rotation.x=[1,3,5][i]*Math.PI/4;cabinet.add(reel);
     const drum=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,1.52,72,1,true),M(0x271332,.72,.22));drum.rotation.z=Math.PI/2;reel.add(drum);
@@ -113,9 +120,9 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
     // Eight indexed positions per drum expose the center symbol and one row above/below.
     for(let n=0;n<8;n++){
      const angle=n*Math.PI/4;const symbolIndex=n%6;const y=1.32*Math.sin(angle),z=1.32*Math.cos(angle);
-     const tile=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.91),M(0x3c2051,.58,.24));tile.position.set(0,y,z);tile.rotation.x=-angle;reel.add(tile);
+     const tile=new THREE.Mesh(new RoundedBoxGeometry(1.02,.91,.09,4,.045),reelTileMaterials[symbolIndex]);tile.position.set(0,y,z);tile.rotation.x=-angle;tile.castShadow=true;tile.receiveShadow=true;reel.add(tile);
      const rim=new THREE.Mesh(new THREE.BoxGeometry(1.08,.045,.06),gold);rim.position.set(0,y-.47,z+.012);rim.rotation.x=-angle;reel.add(rim);
-     const icon=new THREE.Group();icon.position.set(0,y,z+.085);icon.rotation.x=-angle;icon.scale.setScalar(symbolIndex===0? .82:.68);icon.add(builders[symbolIndex]());reel.add(icon);
+     const icon=new THREE.Group();icon.position.set(0,y,z+.135);icon.rotation.x=-angle;icon.scale.setScalar(symbolIndex===0? .82:.68);icon.add(builders[symbolIndex]());reel.add(icon);
     }
     for(const x of [-.82,.82]){const cap=new THREE.Mesh(new THREE.CylinderGeometry(.94,.94,.09,64),gold);cap.rotation.z=Math.PI/2;cap.position.x=x;reel.add(cap);const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.055,14,80),brightGold);ring.rotation.y=Math.PI/2;ring.position.x=x;reel.add(ring);}
     reels.push(reel);
@@ -155,7 +162,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    observer=new ResizeObserver(resize);observer.observe(host);resize();
    const idleAngles=reels.map(r=>r.rotation.x);const clock=new THREE.Clock();const render=()=>{if(disposed)return;raf=requestAnimationFrame(render);const t=clock.getElapsedTime();if(!spinRef.current?.spinning){const base=spinRef.current?.idleAngles||idleAngles;reels.forEach((r,i)=>{r.rotation.x=base[i]+Math.sin(t*.48+i*1.4)*.0025;});}particles.forEach((p,i)=>{p.position.y+=Math.sin(t*.8+p.userData.phase)*.00055;p.rotation.y=t*.16+i*.08;});marqueeBulbs.forEach((b,i)=>{b.material.emissiveIntensity=.55+.35*(.5+.5*Math.sin(t*2.6+i*.58));});crest.rotation.z=Math.sin(t*.55)*.012;crestGem.rotation.y=t*.5;lever.rotation.z=spinRef.current?.spinning?-.07+Math.sin(t*9)*.025:Math.sin(t*.7)*.012;renderer.render(scene,camera);};spinRef.current={reels,renderer,idleAngles,spinning:false};render();
   }catch(err){console.error('3D slots init failed',err);setStageError('Не удалось загрузить 3D-автомат. Обнови экран и попробуй снова.');}
-  return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});};
+  return ()=>{disposed=true;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.dispose();renderer.domElement.remove();}scene?.traverse(o=>{o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});resources.forEach(resource=>resource.dispose?.());};
  },[]);
  const calculatePayout=(indexes)=>{
   const [a,b,c]=indexes,counts={};
