@@ -28,7 +28,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   const resources=[];
   try{
    scene=new THREE.Scene();scene.background=new THREE.Color(0x10051f);scene.fog=new THREE.FogExp2(0x160824,.025);
-   camera=new THREE.PerspectiveCamera(33,1,.1,100);camera.position.set(.48,.28,14.15);camera.lookAt(0,.08,0);
+   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(.22,.16,12.85);camera.lookAt(0,.04,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -256,7 +256,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const turn= Math.PI*2;
    const targets=indexes.map((index,i)=>{
     const current=reels[i].rotation.x;
-    const desired=-index*turn/8;
+    const desired=index*turn/8;
     const forward=((desired-(current%turn))+turn)%turn;
     return current+forward+(2.5+i*1.05)*turn;
    });
@@ -290,10 +290,10 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    <div className="slots-paytable-title">ВЫПЛАТЫ ЗА ТРИ ОДИНАКОВЫХ СИМВОЛА</div>
    <div className="slots-paytable-grid"><div><b>7 7 7</b><span>×100</span></div><div><b>👑 👑 👑</b><span>×50</span></div><div><b>💎 💎 💎</b><span>×25</span></div><div><b>🔔 🔔 🔔</b><span>×15</span></div><div><b>🍉 🍉 🍉</b><span>×10</span></div><div><b>🍒 🍒 🍒</b><span>×5</span></div></div>
    <p>Пара семёрок ×2 · пара бриллиантов ×1.5 · пара корон ×1.2</p>
-   <p>Три Scatter запускают бонусные бесплатные вращения.</p>
+   <p>Выигрыш начисляется в виртуальных ⭐ сразу после подтверждения результата.</p>
   </div>}
   {lastResult?.pending&&<div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША</b><small>Хеш до вращения: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small><span>Результат фиксируется сервером…</span></div>}
-  {lastResult?.verified&&<><div className="slots-result"><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div><div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША <i>✓ ПОДТВЕРЖДЕНО</i></b><small>Server seed: {lastResult.serverSeed}</small><small>SHA-256: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small></div></>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
+  {lastResult?.verified&&<><div className={'slots-result '+(lastResult.win>0?'slots-result-win':'slots-result-loss')}><div className="slots-result-kicker">{lastResult.win>0?'ПРИЗ ЗАЧИСЛЕН':'РЕЗУЛЬТАТ РОЗЫГРЫША'}</div><div className="slots-result-symbols">{lastResult.combo.map((symbol,index)=><span key={index}>{symbol}</span>)}</div><b>{lastResult.label}</b><small>{lastResult.win>0?'+':''}{lastResult.win} ⭐ · x{lastResult.multiplier}</small></div><div className="slots-proof"><b>ПРОВЕРКА РОЗЫГРЫША <i>✓ ПОДТВЕРЖДЕНО</i></b><small>Server seed: {lastResult.serverSeed}</small><small>SHA-256: {lastResult.commit}</small><small>Client seed: {lastResult.clientSeed}</small><small>Nonce: {lastResult.nonce}</small></div></>}<p className="slots3d-footnote">Демо-режим · виртуальные звёзды</p>
  </div>;
 }
 function App(){
