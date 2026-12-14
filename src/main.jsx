@@ -28,7 +28,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
   const resources=[];
   try{
    scene=new THREE.Scene();scene.background=new THREE.Color(0x10051f);scene.fog=new THREE.FogExp2(0x160824,.025);
-   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(.22,.16,12.85);camera.lookAt(0,.04,0);
+   camera=new THREE.PerspectiveCamera(31,1,.1,100);camera.position.set(.22,.16,13.6);camera.lookAt(0,.04,0);
    renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);
    renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -45,7 +45,7 @@ function Slots3D({onStart,onFinish,onRefund,onError}){
    const sphere=(parent,r,x,y,z,material)=>{const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh;};
    const tube=(parent,points,r,material)=>{const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,64,r,10,false),material);mesh.castShadow=true;parent.add(mesh);return mesh;};
    // Cabinet: layered lacquered body, sculpted frame, stepped base and crown.
-   const cabinet=new THREE.Group();cabinet.rotation.y=-.075;scene.add(cabinet);
+   const cabinet=new THREE.Group();cabinet.rotation.y=-.075;cabinet.scale.set(.88,.93,1);scene.add(cabinet);
    const shellShape=new THREE.Shape();
    shellShape.moveTo(-3.35,-2.95);shellShape.lineTo(3.35,-2.95);shellShape.quadraticCurveTo(3.6,-2.95,3.6,-2.7);shellShape.lineTo(3.6,2.7);shellShape.quadraticCurveTo(3.6,2.95,3.35,2.95);shellShape.lineTo(-3.35,2.95);shellShape.quadraticCurveTo(-3.6,2.95,-3.6,2.7);shellShape.lineTo(-3.6,-2.7);shellShape.quadraticCurveTo(-3.6,-2.95,-3.35,-2.95);
    const shellGeometry=new THREE.ExtrudeGeometry(shellShape,{depth:.82,steps:1,bevelEnabled:true,bevelSegments:5,bevelSize:.075,bevelThickness:.07,curveSegments:12});
