@@ -305,3 +305,31 @@
 
 /* Surface WebGL startup failures instead of leaving an empty purple panel */
 .slots-stage-error{position:absolute;inset:12px;z-index:5;display:grid;place-items:center;padding:18px;border:1px solid #d99a45;border-radius:14px;background:#180c25ed;color:#ffe5ae;text-align:center;font-size:13px;font-weight:800;line-height:1.5}
+
+
+/* Final cabinet presentation: restrained luxury, polished metal and a clear game-first layout */
+.slots3d-wrap{
+  padding:10px 10px 17px;
+  border:1px solid #92704b;
+  border-radius:23px;
+  background:linear-gradient(155deg,#2c1b39 0%,#1c1229 58%,#140d20 100%);
+  box-shadow:inset 0 1px 0 #ffffff20,0 14px 34px #05020c99;
+}
+.slots3d-stage{
+  height:385px;
+  border:1px solid #8e6b48;
+  border-radius:17px;
+  background:radial-gradient(ellipse at 50% 44%,#39264b 0%,#21142f 65%,#130b1e 100%);
+  box-shadow:inset 0 0 28px #d2a35b14,0 5px 16px #07030d88;
+}
+.slots-paytable-toggle{
+  margin:13px 0 12px;
+  border-color:#806344;
+  background:linear-gradient(110deg,#35243e,#24182f);
+  box-shadow:inset 0 1px #ffffff18,0 4px 12px #08031355;
+}
+.slots-paytable-toggle i{background:linear-gradient(145deg,#b8894e,#76502f);color:#fff4dd}
+.slots-paytable-expanded{border-color:#806344;background:linear-gradient(145deg,#30203b,#1e142a)}
+.bet-panel{border-color:#806344;background:linear-gradient(145deg,#30203b,#1e142a)}
+.slots3d-button{border-color:#fff0bd;background:linear-gradient(180deg,#ffe7a0 0%,#f5bd57 48%,#ce7928 100%);box-shadow:inset 0 2px 2px #fff,0 5px 0 #875020,0 9px 18px #e99a3d33}
+@media(max-width:380px){.slots3d-stage{height:335px}}
